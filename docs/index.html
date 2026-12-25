@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Snowdrift 雪堆 — Spring Cloud 微服务基础设施，按构件取用</title>
-<meta name="description" content="Snowdrift 将认证、缓存、消息、对象存储、调度、ORM、日志与请求上下文拆成 11 个功能模块、26 个可依赖构件，其中 20 个提供 Spring Boot 自动配置。Java 17 + Spring Boot 3.5 + Spring Cloud 2025。">
+<meta name="description" content="Snowdrift 将认证、缓存、消息、对象存储、调度、ORM、日志与请求上下文拆成 13 个功能模块、28 个可依赖构件，其中 22 个提供 Spring Boot 自动配置。Java 17 + Spring Boot 3.5 + Spring Cloud 2025。">
 <meta name="keywords" content="Snowdrift,雪堆,Spring Boot,Spring Cloud,微服务,脚手架,Java,自动配置,Gaoyzelov">
 <meta name="theme-color" content="#EAF1F7">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>❄️</text></svg>">
@@ -304,10 +304,10 @@ footer p { margin-top: 1.1rem; font-size: .82rem; }
         <h1>加一个坐标，得到一层能力。</h1>
         <p class="lede">
             Snowdrift 把微服务里总要重写一遍的那部分 —— 认证、缓存、消息、对象存储、调度、ORM、日志、请求上下文 ——
-            拆成 11 个功能模块、26 个可独立引入的构件。
+            拆成 13 个功能模块、28 个可独立引入的构件。
         </p>
         <p class="lede">
-            26 个构件中，20 个提供 Spring Boot 自动配置；其余提供基础 API、上下文抽象或 Dubbo SPI 扩展。
+            28 个构件中，22 个提供 Spring Boot 自动配置；其余提供基础 API、上下文抽象或 Dubbo SPI 扩展。
             按能力选取依赖，无需继承统一的 Java 父类；自动配置由 Spring Boot 自动发现，不必为框架模块逐个添加 <span class="c">@EnableXxx</span>。
             基于 Java 17 与 Spring Boot 3.5，版本与 Spring Cloud 2025 对齐。
         </p>
@@ -317,10 +317,10 @@ footer p { margin-top: 1.1rem; font-size: .82rem; }
         </div>
 
         <div class="stats">
-            <div><b>11</b><span>功能模块</span></div>
-            <div><b>26</b><span>可依赖构件</span></div>
-            <div><b>37</b><span>Maven 模块（含聚合 pom）</span></div>
-            <div><b>1366</b><span>测试用例 / 0 失败</span></div>
+            <div><b>13</b><span>功能模块</span></div>
+            <div><b>28</b><span>可依赖构件</span></div>
+            <div><b>42</b><span>Maven 模块（含聚合 pom）</span></div>
+            <div><b>1447</b><span>测试用例 / 0 失败</span></div>
         </div>
     </div>
 </section>
@@ -329,7 +329,7 @@ footer p { margin-top: 1.1rem; font-size: .82rem; }
 <section class="sec" id="modules">
     <div class="wrap">
         <div class="sec-label">模块</div>
-        <h2>11 个模块，各管一段</h2>
+        <h2>13 个功能模块</h2>
         <p class="sec-sub">点开任意一层，看它有哪些构件、用哪个配置前缀、能做什么。</p>
 
         <div class="layers" id="layers">
@@ -434,7 +434,7 @@ footer p { margin-top: 1.1rem; font-size: .82rem; }
                 <div class="l-body"><dl class="l-dl">
                     <dt>构件</dt><dd><code>com.snowdrift : snowdrift-security-base</code><br><code>com.snowdrift : snowdrift-security-satoken</code><br><code>com.snowdrift : snowdrift-security-spring</code></dd>
                     <dt>配置</dt><dd><code>snowdrift.security.sa-token</code> · <code>snowdrift.security.spring</code></dd>
-                    <dt>能力</dt><dd>两个后端共用 ISecurityService 抽象；@Anonymous 标注公开方法，按「路径 + 方法」精确放行；TokenStore 支持 Redis 或内存，绝对超时与闲置超时分开控制；两个后端同时启用会在启动期直接失败。</dd>
+                    <dt>能力</dt><dd>Spring 后端未启用且宿主未自定义安全链时，默认放行全部请求。两个后端共用 ISecurityService 抽象；@Anonymous 标注公开方法，按「路径 + 方法」精确放行；TokenStore 支持 Redis 或内存，绝对超时与闲置超时分开控制；两个后端同时启用会在启动期直接失败。</dd>
                 </dl></div>
             </div>
 
@@ -474,6 +474,32 @@ footer p { margin-top: 1.1rem; font-size: .82rem; }
                     <dt>构件</dt><dd><code>com.snowdrift : snowdrift-oss-base</code><br><code>com.snowdrift : snowdrift-oss-local</code><br><code>com.snowdrift : snowdrift-oss-minio</code><br><code>com.snowdrift : snowdrift-oss-aliyun</code><br><code>com.snowdrift : snowdrift-oss-qiniu</code><br><code>com.snowdrift : snowdrift-oss-tencent</code></dd>
                     <dt>配置</dt><dd><code>snowdrift.oss</code></dd>
                     <dt>能力</dt><dd>IOssService 统一对象存储 API：本地 / MinIO / 阿里云 / 七牛 / 腾讯云；上传、下载、删除、批量删除、存在性判断、带过期的签名 URL（本地存储会忽略过期参数）；多实例策略工厂，支持运行时 reload() 热更新。</dd>
+                </dl></div>
+            </div>
+
+            <div class="unit">
+                <button class="layer" aria-expanded="false">
+                    <span class="l-name">snowdrift-social</span>
+                    <span class="l-sum">钉钉授权与事件监听</span>
+                    <span class="l-tag">1 个构件</span><span class="l-arrow">▼</span>
+                </button>
+                <div class="l-body"><dl class="l-dl">
+                    <dt>构件</dt><dd><code>com.snowdrift : snowdrift-social-dingtalk</code></dd>
+                    <dt>配置</dt><dd><code>snowdrift.social.dingtalk</code></dd>
+                    <dt>能力</dt><dd>通过 base.enabled 和 event-listener.enabled 分别启用基础服务和事件监听。微信和企业微信目前仅预留工程。</dd>
+                </dl></div>
+            </div>
+
+            <div class="unit">
+                <button class="layer" aria-expanded="false">
+                    <span class="l-name">snowdrift-jsonschema</span>
+                    <span class="l-sum">动态表单生成与配置校验</span>
+                    <span class="l-tag">1 个构件</span><span class="l-arrow">▼</span>
+                </button>
+                <div class="l-body"><dl class="l-dl">
+                    <dt>构件</dt><dd><code>com.snowdrift : snowdrift-jsonschema</code></dd>
+                    <dt>配置</dt><dd><code>snowdrift.jsonschema</code></dd>
+                    <dt>能力</dt><dd>根据 Java 类型、@SchemaField 和校验注解生成 JSON Schema，支持动态选项。默认启用，选项按配置类缓存。</dd>
                 </dl></div>
             </div>
 
@@ -529,7 +555,7 @@ footer p { margin-top: 1.1rem; font-size: .82rem; }
             <div class="def">
                 <div>
                     <h3>接口文档，默认不对外</h3>
-                    <div class="def-key">snowdrift.security.exclude-path-patterns</div>
+                    <div class="def-key">snowdrift.security.sa-token.exclude-path-patterns · snowdrift.security.spring.exclude-path-patterns</div>
                 </div>
                 <p>
                     默认放行列表里只有 <span class="c">/favicon.ico</span> 和 <span class="c">/error</span>。
@@ -653,7 +679,7 @@ mvn clean install -DskipTests</code></pre>
         <div class="status surface">
             <div>
                 <b>已实现</b>
-                <p>11 个功能模块、26 个可依赖构件已实现。最近一次全量测试报告汇总 <b>1366</b> 个测试用例，0 失败、0 错误、0 跳过。</p>
+                <p>13 个功能模块、28 个可依赖构件已实现。2026-12-25 全仓回归共运行 <b>1447</b> 个测试用例，0 失败、0 错误、0 跳过。</p>
             </div>
             <div>
                 <b>响应契约</b>
