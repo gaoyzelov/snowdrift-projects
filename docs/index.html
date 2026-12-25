@@ -1,523 +1,278 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Snowdrift 雪堆 — Spring Cloud 微服务基础设施，按构件取用</title>
-<meta name="description" content="Snowdrift 将认证、缓存、消息、对象存储、调度、ORM、日志与请求上下文拆成 13 个功能模块、28 个可依赖构件，其中 22 个提供 Spring Boot 自动配置。Java 17 + Spring Boot 3.5 + Spring Cloud 2025。">
-<meta name="keywords" content="Snowdrift,雪堆,Spring Boot,Spring Cloud,微服务,脚手架,Java,自动配置,Gaoyzelov">
-<meta name="theme-color" content="#EAF1F7">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>❄️</text></svg>">
-<link rel="stylesheet" href="https://cdn.bootcdn.net/ajax/libs/highlight.js/11.11.1/styles/github.min.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Snowdrift — Java 微服务框架使用手册</title>
+<meta name="description" content="查询 Snowdrift 的 13 个模块、28 个 Maven 构件、自动配置条件和接入示例。">
 <style>
-/* ═══════════════════════════════════════════════════════════════
-   Snowdrift 落地页
-
-   一条规则贯穿全页：冷色地面 + 白色面。
-   页面底色是冷雪（--snow1），所有成组的内容都浮成白面（--snow2），
-   面与面之间露出的冷色就是「层理」。没有卡片阴影堆叠、没有装饰渐变。
-   强调色只有一个：冰川青（--accent），只用在「当前选中 / 可操作」上。
-   ═══════════════════════════════════════════════════════════════ */
-:root {
-    --deep:   #0B2239;   /* 主墨色：标题、按钮底 */
-    --mid:    #2E6F8E;   /* 次级信息、小节标签 */
-    --accent: #0FA3A3;   /* 冰川青：唯一强调色 */
-    --snow1:  #EAF1F7;   /* 页面地面 */
-    --snow2:  #FFFFFF;   /* 白面 */
-    --snow3:  #CFDDEA;   /* 分隔线、描边 */
-    --ink2:   #23415C;   /* 白面上的正文 */
-    --ink3:   #35597A;   /* 白面上的次级文字 */
-    --shadow: 0 1px 2px rgba(11, 34, 57, .06);
-
-    --sans: "PingFang SC", "HarmonyOS Sans SC", "Source Han Sans SC",
-            "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
-    --mono: ui-monospace, "JetBrains Mono", "Cascadia Mono", Consolas,
-            "Sarasa Mono SC", "Noto Sans Mono CJK SC", monospace;
-
-    --gut: clamp(1.25rem, 5vw, 3rem);
-    --col: 1120px;
-}
-
-* { margin: 0; padding: 0; box-sizing: border-box; }
-
-html {
-    scroll-behavior: smooth;
-    scroll-padding-top: 5rem;
-    background: var(--snow1);
-    -webkit-text-size-adjust: 100%;
-}
-
-body {
-    font-family: var(--sans);
-    background: var(--snow1);
-    color: var(--deep);
-    font-size: 16px;
-    line-height: 1.75;
-    -webkit-font-smoothing: antialiased;
-}
-
-a { color: var(--mid); text-underline-offset: 3px; }
-a:hover { color: var(--accent); }
-
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-
-.skip { position: absolute; left: -9999px; background: var(--deep); color: #fff; padding: .6rem 1rem; z-index: 200; }
-.skip:focus { left: 1rem; top: 1rem; }
-
-.wrap { width: min(100% - var(--gut) * 2, var(--col)); margin-inline: auto; }
-
-/* 冷色地面上的一块白面 */
-.surface { background: var(--snow2); box-shadow: var(--shadow); }
-
-/* ── 顶栏 ── */
-.top {
-    position: sticky; top: 0; z-index: 100;
-    background: var(--snow1);
-    background: color-mix(in srgb, var(--snow1) 86%, transparent);
-    backdrop-filter: blur(12px) saturate(150%);
-    transition: box-shadow .25s ease;
-}
-.top.stuck { box-shadow: 0 1px 0 var(--snow3), 0 6px 18px rgba(11,34,57,.06); }
-.top-in { display: flex; align-items: center; gap: 1.5rem; height: 64px; }
-.brand {
-    display: flex; align-items: center; gap: .5rem;
-    font-weight: 900; font-size: 1.02rem; letter-spacing: -.03em;
-    color: var(--deep); text-decoration: none; margin-right: auto;
-}
-.brand svg { display: block; flex: none; color: var(--accent); }
-.top nav { display: flex; gap: 1.6rem; }
-.top nav a { font-size: .88rem; color: var(--mid); text-decoration: none; font-weight: 500; }
-.top nav a:hover { color: var(--accent); }
-.top .gh {
-    display: inline-flex; align-items: center; gap: .4rem;
-    font-size: .85rem; font-weight: 600; color: var(--deep); text-decoration: none;
-    box-shadow: inset 0 0 0 1.5px var(--deep); padding: .35rem .85rem;
-}
-.top .gh:hover { color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); }
-
-/* ── 排版 ── */
-h1, h2, h3 { font-weight: 900; letter-spacing: -.03em; line-height: 1.16; text-wrap: balance; }
-h2 { font-size: clamp(1.55rem, 3.4vw, 2.15rem); margin-bottom: .7rem; }
-h3 { font-size: 1rem; font-weight: 800; letter-spacing: -.01em; }
-
-.lede { font-size: 1rem; line-height: 1.95; color: var(--ink2); max-width: 52ch; text-wrap: pretty; }
-.lede + .lede { margin-top: .9rem; }
-.sec-sub { color: var(--ink3); font-size: .95rem; max-width: 62ch; text-wrap: pretty; }
-
-.c { font-family: var(--mono); font-size: .88em; color: var(--deep); background: #E7EFF6; padding: .04em .34em; }
-
-/* ── 小节标题 ── */
-.sec { padding-block: clamp(3rem, 7vw, 5.5rem); }
-.sec-label {
-    font-size: .78rem; font-weight: 800; letter-spacing: .06em;
-    color: var(--mid); margin-bottom: .65rem;
-}
-
-/* ── 首屏 ── */
-.hero { position: relative; overflow: hidden; padding-block: clamp(2.5rem, 6vw, 4.5rem) clamp(2rem, 5vw, 3.5rem); }
-.hero::before {
-    content: ""; position: absolute; right: -8rem; top: -10rem;
-    width: 30rem; height: 30rem; border-radius: 50%;
-    background: radial-gradient(circle at 38% 38%, rgba(15,163,163,.18), rgba(15,163,163,0) 68%);
-    pointer-events: none;
-}
-.hero .wrap { position: relative; }
-/* 用 em 而不是 ch：ch 是「0」的宽度，中文字体下只有半宽，
-   20ch 会把标题挤成三行并把词拆开。em 在 CJK 下正好等于一个字的宽度。 */
-.hero h1 { font-size: clamp(2.15rem, 5.4vw, 3.6rem); max-width: 15em; }
-.hero .lede { margin-top: 1.35rem; }
-.cta { display: flex; gap: .75rem; margin-top: 1.9rem; flex-wrap: wrap; }
-.btn {
-    display: inline-flex; align-items: center; gap: .45rem;
-    font-size: .88rem; font-weight: 700; text-decoration: none;
-    padding: .68rem 1.3rem;
-    background: var(--deep); color: #fff;
-    border: 0; cursor: pointer;
-    transition: background .2s ease;
-}
-.btn:hover { background: var(--accent); color: #fff; }
-.btn.ghost { background: transparent; color: var(--deep); box-shadow: inset 0 0 0 1.5px var(--deep); }
-.btn.ghost:hover { color: var(--accent); background: transparent; box-shadow: inset 0 0 0 1.5px var(--accent); }
-
-/* 数字账页：大号 900 数字 + 小标签 */
-.stats { display: flex; flex-wrap: wrap; gap: 2.5rem; margin-top: 2.75rem; }
-.stats div { min-width: 6rem; }
-.stats b { display: block; font-size: 1.65rem; font-weight: 900; letter-spacing: -.03em; color: var(--deep); font-variant-numeric: tabular-nums; }
-.stats span { font-size: .78rem; color: var(--mid); }
-
-/* ── 模块：一叠雪层 ── */
-.layers { display: flex; flex-direction: column; gap: 6px; margin-top: 1.75rem; }
-.unit { background: var(--snow2); box-shadow: var(--shadow); }
-
-.layer {
-    display: grid;
-    grid-template-columns: 11.5rem minmax(0, 1fr) auto 1rem;
-    align-items: center;
-    gap: 1.25rem;
-    width: 100%;
-    text-align: left;
-    font: inherit;
-    color: var(--deep);
-    background: transparent;
-    border: 0;
-    padding: 1.05rem 1.35rem;
-    cursor: pointer;
-}
-.layer:hover { background: #F7FAFC; }
-.layer[aria-expanded="true"] { box-shadow: inset 0 3px 0 var(--accent); }
-.layer:focus-visible { outline-offset: -3px; }
-.l-name { font-family: var(--mono); font-size: .84rem; font-weight: 600; }
-.l-sum { font-size: .87rem; color: var(--ink3); text-wrap: pretty; }
-.l-tag { font-size: .72rem; font-weight: 800; letter-spacing: .02em; color: var(--mid); box-shadow: inset 0 0 0 1px var(--snow3); padding: .1rem .5rem; white-space: nowrap; }
-.layer[aria-expanded="true"] .l-tag { color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
-.l-arrow { font-size: .6rem; color: var(--mid); text-align: center; display: inline-block; transition: transform .2s ease; }
-.layer[aria-expanded="true"] .l-arrow { transform: rotate(180deg); color: var(--accent); }
-
-.l-body { display: none; padding: 0 1.35rem 1.45rem 12.75rem; }
-.layer[aria-expanded="true"] + .l-body { display: block; animation: rise .26s ease both; }
-@keyframes rise { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
-
-.l-dl { display: grid; grid-template-columns: 5rem minmax(0, 1fr); gap: .55rem 1.25rem; font-size: .86rem; }
-.l-dl dt { font-size: .72rem; font-weight: 800; letter-spacing: .04em; color: var(--mid); padding-top: .2rem; }
-.l-dl dd { margin: 0; color: var(--ink2); line-height: 1.85; text-wrap: pretty; }
-.l-dl code { font-family: var(--mono); font-size: .8rem; color: var(--deep); }
-
-/* ── 默认值 ── */
-.defs { margin-top: 1.75rem; }
-.def {
-    display: grid;
-    grid-template-columns: minmax(0, 19rem) minmax(0, 1fr);
-    gap: .5rem 2.5rem;
-    padding: 1.5rem 1.75rem;
-}
-.def + .def { box-shadow: inset 0 1px 0 var(--snow3); }
-.def h3 { color: var(--deep); }
-.def-key { font-family: var(--mono); font-size: .75rem; color: var(--accent); padding-top: .35rem; word-break: break-all; }
-.def p { font-size: .92rem; color: var(--ink2); max-width: 64ch; text-wrap: pretty; }
-
-/* ── 引入 ── */
-.adopt { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 1.5rem; margin-top: 1.75rem; align-items: start; }
-.pad { padding: 1.75rem; }
-.pad h3 { color: var(--deep); margin-bottom: .5rem; }
-.pad h3 + .sec-sub { margin-bottom: 1rem; }
-
-.snip { background: #F3F8FB; box-shadow: inset 0 0 0 1px var(--snow3); }
-.snip + h3 { margin-top: 1.85rem; }
-.snip-cap {
-    display: flex; align-items: center; justify-content: space-between; gap: 1rem;
-    padding: .5rem .9rem;
-    font-family: var(--mono); font-size: .72rem; color: var(--mid);
-    box-shadow: inset 0 -1px 0 var(--snow3);
-}
-.snip pre { margin: 0; padding: .95rem 1rem; overflow-x: auto; max-width: 100%; }
-.snip pre code { font-family: var(--mono); font-size: .79rem; line-height: 1.75; color: var(--ink2); }
-.snip pre code.hljs { background: transparent; padding: 0; }
-
-.copy {
-    font-family: var(--mono); font-size: .72rem; font-weight: 600;
-    background: transparent; color: var(--mid);
-    border: 0; box-shadow: inset 0 0 0 1px var(--snow3);
-    padding: .18rem .6rem; cursor: pointer;
-    transition: color .18s, box-shadow .18s;
-}
-.copy:hover, .copy[data-done="1"] { color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
-
-.vers { font-family: var(--mono); font-size: .79rem; }
-.vers div { display: flex; justify-content: space-between; gap: 1rem; padding: .42rem 0; color: var(--ink2); }
-.vers div + div { box-shadow: inset 0 1px 0 var(--snow3); }
-.vers b { font-weight: 500; color: var(--deep); }
-
-/* ── 现状与取舍 ── */
-.status { margin-top: 1.75rem; }
-.status > div { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: 1.5rem; padding: 1.2rem 1.75rem; font-size: .93rem; }
-.status > div + div { box-shadow: inset 0 1px 0 var(--snow3); }
-.status b { font-size: .76rem; font-weight: 800; letter-spacing: .04em; color: var(--mid); padding-top: .28rem; }
-.status p { color: var(--ink2); max-width: 66ch; text-wrap: pretty; }
-
-/* ── 页脚 ── */
-footer { padding-block: 2.75rem 3.25rem; font-size: .86rem; color: var(--mid); }
-.foot { display: flex; justify-content: space-between; gap: 1.5rem; flex-wrap: wrap; align-items: baseline; }
-.foot-l { display: flex; gap: 1.5rem; flex-wrap: wrap; }
-.foot a { color: var(--ink3); text-decoration: none; }
-.foot a:hover { color: var(--accent); text-decoration: underline; }
-footer p { margin-top: 1.1rem; font-size: .82rem; }
-
-/* ── 响应式 ── */
-@media (max-width: 900px) {
-    /* minmax(0,1fr) 而非 1fr：1fr 的下限是 min-content，<pre> 的长行会把整页撑宽 */
-    .adopt { grid-template-columns: minmax(0, 1fr); }
-    .def { grid-template-columns: minmax(0, 1fr); gap: .35rem; padding: 1.35rem 1.25rem; }
-    .top nav { display: none; }
-}
-
-@media (max-width: 720px) {
-    .layer { grid-template-columns: minmax(0, 1fr) auto; gap: .3rem .75rem; padding: 1rem 1.15rem; }
-    .l-name { grid-column: 1; }
-    .l-tag { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
-    .l-sum { grid-column: 1; }
-    .l-arrow { display: none; }
-    .l-body { padding: 0 1.15rem 1.25rem; }
-    .l-dl { grid-template-columns: minmax(0, 1fr); gap: .1rem 0; }
-    .l-dl dt { padding-top: .7rem; }
-    .pad { padding: 1.25rem; }
-    .status > div { grid-template-columns: minmax(0, 1fr); gap: .3rem; padding: 1.15rem 1.25rem; }
-    .status b { padding-top: 0; }
-    .stats { gap: 1.75rem; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    html { scroll-behavior: auto; }
-    .l-body { animation: none; }
-    * { transition-duration: .001ms !important; }
-}
-</style>
-</head>
+*{box-sizing:border-box}
+:root{--ink:#162942;--muted:#53667e;--blue:#4355d9;--rule:#e3e8f0;--mono:Consolas,monospace}
+body{margin:0;color:var(--ink);font:16px/1.75 "Segoe UI","Microsoft YaHei",sans-serif}
+a{text-decoration:none;color:inherit}a:hover,button:hover,.def-key,.c{color:var(--blue)}
+input,button,select{font:inherit;color:inherit}button{border:0;cursor:pointer;background:none;padding:0}
+:focus-visible{outline:3px solid #768bff;outline-offset:3px}
+[hidden]{display:none!important}
+h1,h2,h3,p,pre,dl,dd{margin:0}
+nav,.mark,.links,.actions,.snip-cap,footer,.vers>div{display:flex;align-items:center;gap:22px}
+nav,footer,.snip-cap,.vers>div{justify-content:space-between}
+nav{max-width:1440px;margin:auto;height:70px;padding:0 4%;font-size:14px}
+.mark{font-weight:750;font-size:22px;letter-spacing:-.8px;gap:8px}
+.mark svg{width:32px;height:32px}
+.links{gap:30px;font-weight:500}
+.home,footer{width:min(1130px,88%);margin:auto}
+.hero{display:grid;grid-template-columns:55% 45%;align-items:center;padding:76px 0 82px}
+.hero h1{font-size:clamp(64px,7.4vw,104px);font-weight:800;letter-spacing:-.063em;line-height:1.06;background:linear-gradient(115deg,#149eef 3%,#465de3 52%,#8451ed 86%);background-clip:text;color:transparent;width:fit-content}
+.hero h2{font-size:clamp(28px,3.4vw,48px);letter-spacing:-.04em;line-height:1.4;margin:12px 0 18px}
+.hero p{color:var(--muted);font-size:19px;max-width:490px}
+.actions{gap:14px;margin-top:32px;flex-wrap:wrap}
+.actions a{border-radius:32px;padding:11px 24px;font-weight:600;background:#eff1f6;font-size:15px}
+.actions a:first-child{background:#4557de;color:white}
+.actions a:hover{filter:brightness(.94)}
+.art{position:relative;isolation:isolate;display:grid;place-items:center}
+.art:before{content:"";position:absolute;inset:-8% 0;background:radial-gradient(ellipse at 36% 37%,#a0f4ff 0,transparent 53%),radial-gradient(ellipse at 63% 64%,#c5afff 0,transparent 55%);filter:blur(30px);z-index:-1}
+.art svg{width:79%;transform:rotate(13deg);filter:drop-shadow(4px 19px 13px #3349ba30)}
+.features{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;padding-bottom:65px}
+.features a{background:#f6f7fa;border-radius:13px;padding:27px}
+.features a:hover{background:#eef2ff}
+.features svg{display:block;width:29px;height:29px;stroke:#485cd5;stroke-width:1.6;fill:none;margin-bottom:22px}
+.features h3{font-size:18px;margin-bottom:7px}.features p{font-size:15px;color:var(--muted)}
+.docs{border-top:1px solid var(--rule);display:grid;grid-template-columns:235px minmax(0,1fr);max-width:1440px;margin:auto;padding:0 4%;min-height:85vh}
+aside{border-right:1px solid var(--rule);height:100vh;overflow:auto;position:sticky;top:0;padding:28px 18px 40px 0;font-size:14px}
+aside a,aside b{display:block;padding:6px 12px;border-radius:6px}
+aside b{margin-top:16px;font-size:13px}aside a{color:var(--muted)}
+aside a:hover,aside a[aria-current=true]{color:var(--blue);background:#eef2ff}
+.index span{float:right;font:12px/2 var(--mono)}
+input,select{border:1px solid #d4deeb;border-radius:7px;background:white;width:100%;padding:9px 10px;font-size:14px}
+input{margin-bottom:15px}
+.content{padding:46px 0 70px 5%;min-width:0;overflow-wrap:anywhere}
+.crumb{font-size:14px;color:var(--blue);margin-bottom:12px}
+.content h2,article h3{font-size:35px;line-height:1.35;margin:0 0 14px;letter-spacing:-1px}
+.content p{color:var(--muted);margin:10px 0 22px}
+.layout{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:5%;align-items:start}
+dt,.content section h3,#example h3{font-weight:650;font-size:18px;margin:24px 0 8px}
+dt{border-top:1px solid var(--rule);padding-top:20px}
+dd{font-size:15px;line-height:2;color:#445872}
+dd code,.c,.def-key{font:14px/1.8 var(--mono);color:#364ebc}
+dd button{margin-left:10px;color:var(--blue);font-size:13px}
+.snip{background:#10253e;border-radius:9px;overflow:hidden;margin:16px 0 26px;color:#c8e9ff;min-width:0}
+.snip-cap{padding:10px 16px;font-size:13px;color:white;background:#1c3652}
+.copy,.copy:hover{color:#99dfff}
+pre{padding:18px 16px;overflow:auto;font:14px/1.75 var(--mono)}
+#example{position:sticky;top:26px}
+.notice{background:#fff6e8;border-left:3px solid #df922c;padding:16px}
+.def,.status>div{border-top:1px solid var(--rule);padding:18px 0}
+.def h3{margin-top:0}
+.vers>div{padding:7px 0;border-bottom:1px solid var(--rule);font-size:14px}
+.setup{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);gap:5%}
+footer{border-top:1px solid var(--rule);padding:25px 0;font-size:14px;color:var(--muted)}
+#mobile{display:none}
+@media(max-width:1050px){.layout,.setup{display:block}.docs{grid-template-columns:205px minmax(0,1fr)}#example{position:static}.hero p{font-size:16px}.features a{padding:20px}}
+@media(max-width:760px){
+nav{height:60px}.mark{font-size:19px}.links{gap:16px}.links a:nth-child(3){display:none}
+.hero{display:flex;flex-direction:column-reverse;text-align:center;padding:30px 0 44px}.hero h1{margin:auto;font-size:16vw}.hero h2{font-size:6.4vw}.art{width:55%;margin-bottom:26px}.actions{justify-content:center;gap:9px;margin-top:24px}.actions a{padding:10px 16px;font-size:14px}
+.features,.docs{display:block}.features a{display:block;margin-bottom:12px}.features svg{float:left;margin-right:15px}.features p{margin-left:44px}.features{padding-bottom:25px}
+aside{position:static;width:100%;height:auto;border:0;padding:16px 0 0}aside .menu{display:none}aside.open .menu{display:block}#mobile{display:block;color:var(--blue)}.content{padding:24px 0 44px}.content h2,article h3{font-size:29px}.docs{padding:0 5%}pre{font-size:12px}}
+</style></head>
 <body>
-<a class="skip" href="#main">跳到正文</a>
-
-<header class="top" id="top">
-    <div class="wrap top-in">
-        <a class="brand" href="#main">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
-                <path d="M12 2v20M2 12h20M5 5l14 14M19 5L5 19"/>
-            </svg>
-            Snowdrift
-        </a>
-        <nav aria-label="页面导航">
-            <a href="#modules">模块</a>
-            <a href="#defaults">默认值</a>
-            <a href="#adopt">引入</a>
-            <a href="#status">现状</a>
-        </nav>
-        <a class="gh" href="https://github.com/gaoyzelov/snowdrift-projects" target="_blank" rel="noopener">
-            <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.64 7.64 0 014 0c1.53-1.03 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
-            GitHub
-        </a>
-    </div>
-</header>
-
-<main id="main">
-
-<!-- ═══ 首屏 ═══ -->
-<section class="hero">
-    <div class="wrap">
-        <h1>加一个坐标，得到一层能力。</h1>
-        <p class="lede">
-            Snowdrift 把微服务里总要重写一遍的那部分 —— 认证、缓存、消息、对象存储、调度、ORM、日志、请求上下文 ——
-            拆成 13 个功能模块、28 个可独立引入的构件。
-        </p>
-        <p class="lede">
-            28 个构件中，22 个提供 Spring Boot 自动配置；其余提供基础 API、上下文抽象或 Dubbo SPI 扩展。
-            按能力选取依赖，无需继承统一的 Java 父类；自动配置由 Spring Boot 自动发现，不必为框架模块逐个添加 <span class="c">@EnableXxx</span>。
-            基于 Java 17 与 Spring Boot 3.5，版本与 Spring Cloud 2025 对齐。
-        </p>
-        <div class="cta">
-            <a class="btn" href="#modules">查看模块</a>
-            <a class="btn ghost" href="https://github.com/gaoyzelov/snowdrift-projects" target="_blank" rel="noopener">GitHub 仓库</a>
-        </div>
-
-        <div class="stats">
-            <div><b>13</b><span>功能模块</span></div>
-            <div><b>28</b><span>可依赖构件</span></div>
-            <div><b>42</b><span>Maven 模块（含聚合 pom）</span></div>
-            <div><b>1447</b><span>测试用例 / 0 失败</span></div>
-        </div>
-    </div>
-</section>
-
-<!-- ═══ 模块 ═══ -->
-<section class="sec" id="modules">
-    <div class="wrap">
-        <div class="sec-label">模块</div>
-        <h2>13 个功能模块</h2>
-        <p class="sec-sub">点开任意一层，看它有哪些构件、用哪个配置前缀、能做什么。</p>
-
-        <div class="layers" id="layers">
-
-            <div class="unit">
-                <button class="layer" aria-expanded="true">
-                    <span class="l-name">snowdrift-base</span>
-                    <span class="l-sum">统一响应 Result、业务异常、11 个工具类</span>
-                    <span class="l-tag">1 个构件</span><span class="l-arrow">▼</span>
-                </button>
-                <div class="l-body"><dl class="l-dl">
-                    <dt>构件</dt><dd><code>com.snowdrift : snowdrift-base</code></dd>
+<nav><a class="mark" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><path stroke="#4355d9" stroke-width="4" stroke-linecap="round" d="M16 3v26M5 9l22 14M5 23 27 9"/></svg>Snowdrift</a>
+<div class="links"><a href="#start">快速开始</a><a href="#modules">模块文档</a><a href="#defaults">默认配置</a><a href="https://github.com/gaoyzelov/snowdrift-projects">GitHub ↗</a></div></nav>
+<main>
+<div class="home">
+<header class="hero"><div><h1>Snowdrift</h1><h2>Java 微服务基础框架</h2>
+<p>基于 Java 17 和 Spring Boot 3，按需接入认证、缓存、消息队列与对象存储。用一个 Maven BOM 管理所有模块版本。</p>
+<div class="actions"><a href="#start">快速开始</a><a href="#modules">浏览模块</a><a href="https://github.com/gaoyzelov/snowdrift-projects">GitHub ↗</a></div></div>
+<div class="art"><svg viewBox="-210 -210 420 420" aria-hidden="true">
+<defs>
+<linearGradient id="ice" x2=".8" y2="1"><stop stop-color="#a6faff"/><stop offset=".47" stop-color="#49beff"/><stop offset="1" stop-color="#5057ed"/></linearGradient>
+<linearGradient id="edge" x2=".2" y2="1"><stop stop-color="#4689fa"/><stop offset="1" stop-color="#553ac3"/></linearGradient>
+<g id="arm"><path fill="url(#edge)" d="M-19 3V-76L-72-116V-135L-55-143L-19-114V-168L0-184L19-169V-114L55-143L72-135V-116L19-76V3Z"/>
+<path fill="url(#ice)" d="M-19-10V-89L-72-129L-55-149L-19-122V-175L0-191L19-175V-122L55-149L72-129L19-89V-10Z"/>
+<path fill="#fff" opacity=".58" d="M0-191V-100L-19-89L-72-129L-55-149L-19-122V-175Z"/><path d="M0-100L55-149L19-122V-175L0-191Z" fill="#3285fa" opacity=".65"/></g></defs>
+<use href="#arm" transform="rotate(0)"/><use href="#arm" transform="rotate(60)"/><use href="#arm" transform="rotate(120)"/><use href="#arm" transform="rotate(180)"/><use href="#arm" transform="rotate(240)"/><use href="#arm" transform="rotate(300)"/>
+<path fill="url(#ice)" d="M0-64 56-32 56 32 0 64-56 32-56-32Z"/><path fill="#efffff" d="M0-64 56-32 0 0-56-32Z"/><path fill="#525ce6" d="M0 0 56-32 56 32 0 64Z"/></svg></div></header>
+<div class="features">
+<a href="#modules"><svg viewBox="0 0 32 32"><path d="M4 4h10v10H4zM18 4h10v10H18zM4 18h10v10H4zM18 18h10v10H18z"/></svg><h3>按模块接入 →</h3><p>从 13 个模块中查找所需功能，选择具体实现，复制 Maven 依赖。</p></a>
+<a href="#defaults"><svg viewBox="0 0 32 32"><path d="M4 9h24M4 23h24M11 4v10M21 18v10"/></svg><h3>查看默认配置 →</h3><p>了解安全认证、消息签名和审计脱敏的启用条件与默认行为。</p></a>
+<a href="#status"><svg viewBox="0 0 32 32"><path d="M3 17l9 9L29 6"/></svg><h3>核对项目约定 →</h3><p>查看统一响应格式、测试记录与开源许可，确认下游接入条件。</p></a>
+</div></div>
+<div class="docs" hidden>
+<aside><button id="mobile" aria-expanded="false">☰ 文档目录</button>
+<div class="menu"><input type="search" placeholder="搜索模块或配置项　/" aria-label="搜索模块或配置项">
+<a href="#start">快速开始</a><a href="#defaults">默认配置</a><a href="#status">项目概况</a><b>模块文档</b>
+<div class="index"><a href="#m-base">基础工具<span>base</span></a>
+<a href="#m-context">请求上下文<span>context</span></a>
+<a href="#m-web">Web 服务<span>web</span></a>
+<a href="#m-log">审计日志<span>log</span></a>
+<a href="#m-rpc">远程调用<span>rpc</span></a>
+<a href="#m-orm">数据访问<span>orm</span></a>
+<a href="#m-cache">缓存与锁<span>cache</span></a>
+<a href="#m-security">安全认证<span>security</span></a>
+<a href="#m-schedule">任务调度<span>schedule</span></a>
+<a href="#m-mq">消息队列<span>mq</span></a>
+<a href="#m-oss">对象存储<span>oss</span></a>
+<a href="#m-social">第三方平台<span>social</span></a>
+<a href="#m-jsonschema">配置校验<span>jsonschema</span></a></div>
+<p id="empty" hidden>没有匹配的模块</p></div></aside>
+<div class="content"><div class="crumb"><a href="#top">Snowdrift</a>　/　<span id="where"></span></div>
+<div class="layout"><div><article id="m-base">
+<h3>基础工具</h3><p>统一响应 Result、业务异常、11 个工具类</p>
+<dl class="l-dl">
+                    <dt>构件</dt><dd><code>snowdrift-base</code></dd>
                     <dt>配置</dt><dd>—</dd>
                     <dt>能力</dt><dd>Result&lt;T&gt; 统一响应与 ResultCode 业务状态码（code 为业务码，msg 内置中文）；BizException 业务异常，由全局处理器统一转成 Result 契约；11 个工具类，含脱敏（DesensitizeUtil）、IP 归属地（ip2region）、加解密、HTTP、雪花 ID 等；IEnum 泛型枚举接口。</dd>
-                </dl></div>
-            </div>
-
-            <div class="unit">
-                <button class="layer" aria-expanded="false">
-                    <span class="l-name">snowdrift-context</span>
-                    <span class="l-sum">Http / Security 请求上下文，跨线程传递</span>
-                    <span class="l-tag">1 个构件</span><span class="l-arrow">▼</span>
-                </button>
-                <div class="l-body"><dl class="l-dl">
-                    <dt>构件</dt><dd><code>com.snowdrift : snowdrift-context</code></dd>
+                </dl>
+</article>
+<article id="m-context">
+<h3>请求上下文</h3><p>Http / Security 请求上下文，跨线程传递</p>
+<dl class="l-dl">
+                    <dt>构件</dt><dd><code>snowdrift-context</code></dd>
                     <dt>配置</dt><dd>—</dd>
                     <dt>能力</dt><dd>HttpContext / SecurityContext 两个请求级上下文，基于 TransmittableThreadLocal；配合 Web 模块提供的异步线程池，可向 @Async 任务传递上下文；请求过滤器在 finally 中清理，避免池化线程残留上一个请求的数据。</dd>
-                </dl></div>
-            </div>
-
-            <div class="unit">
-                <button class="layer" aria-expanded="false">
-                    <span class="l-name">snowdrift-web</span>
-                    <span class="l-sum">全局异常、i18n、CORS、静态资源、XSS</span>
-                    <span class="l-tag">1 个构件</span><span class="l-arrow">▼</span>
-                </button>
-                <div class="l-body"><dl class="l-dl">
-                    <dt>构件</dt><dd><code>com.snowdrift : snowdrift-web</code></dd>
+                </dl>
+</article>
+<article id="m-web">
+<h3>Web 服务</h3><p>全局异常、i18n、CORS、静态资源、XSS</p>
+<dl class="l-dl">
+                    <dt>构件</dt><dd><code>snowdrift-web</code></dd>
                     <dt>配置</dt><dd><code>snowdrift.i18n</code> · <code>snowdrift.cors</code> · <code>snowdrift.xss</code> · <code>snowdrift.resource</code> · <code>snowdrift.async</code></dd>
                     <dt>能力</dt><dd>WebExceptionHandler：17 个 @ExceptionHandler，统一 Result 契约；i18n 与请求级语言切换；启用 <code>snowdrift.async</code> 后，框架异步线程池通过 TTL + MDC 双通道传递上下文与 traceId；静态资源映射；XssFilter 与 XssJsonBodyAdvice（默认关闭）。</dd>
-                </dl></div>
-            </div>
-
-            <div class="unit">
-                <button class="layer" aria-expanded="false">
-                    <span class="l-name">snowdrift-log</span>
-                    <span class="l-sum">@ApiLog / @LoginLog 注解驱动审计</span>
-                    <span class="l-tag">1 个构件</span><span class="l-arrow">▼</span>
-                </button>
-                <div class="l-body"><dl class="l-dl">
-                    <dt>构件</dt><dd><code>com.snowdrift : snowdrift-log</code></dd>
+                </dl>
+</article>
+<article id="m-log">
+<h3>审计日志</h3><p>@ApiLog / @LoginLog 注解驱动审计</p>
+<dl class="l-dl">
+                    <dt>构件</dt><dd><code>snowdrift-log</code></dd>
                     <dt>配置</dt><dd><code>snowdrift.log</code></dd>
                     <dt>能力</dt><dd>@ApiLog / @LoginLog 注解驱动 AOP 采集；ILogService 可插拔（默认实现只落 debug 日志）；内置 bizlog 适配层，把 @LogRecord 事件汇入 ILogService，默认开启、可用 snowdrift.log.record-service=false 关闭；凭据字段默认脱敏，请求参数与响应体同一套规则；traceId 全链路，入站头做字符集与长度校验。</dd>
-                </dl></div>
-            </div>
-
-            <div class="unit">
-                <button class="layer" aria-expanded="false">
-                    <span class="l-name">snowdrift-rpc</span>
-                    <span class="l-sum">Dubbo 过滤器链，traceId 与身份上下文传播</span>
-                    <span class="l-tag">1 个构件</span><span class="l-arrow">▼</span>
-                </button>
-                <div class="l-body"><dl class="l-dl">
-                    <dt>构件</dt><dd><code>com.snowdrift : snowdrift-rpc-dubbo</code></dd>
+                </dl>
+</article>
+<article id="m-rpc">
+<h3>远程调用</h3><p>Dubbo 过滤器链，traceId 与身份上下文传播</p>
+<dl class="l-dl">
+                    <dt>构件</dt><dd><code>snowdrift-rpc-dubbo</code></dd>
                     <dt>配置</dt><dd>无 Spring 配置项；开关走 JVM 参数或同名环境变量</dd>
                     <dt>能力</dt><dd>Provider / Consumer 过滤器链；traceId 与身份上下文跨进程传播，Provider 端 finally 清理；异常序列化兼容层，避免堆栈跨进程泄露；入站身份默认不信任，需要时用 <code>-Dsnowdrift.rpc.dubbo.trust-inbound-security-context=true</code> 显式开启。</dd>
-                </dl></div>
-            </div>
-
-            <div class="unit">
-                <button class="layer" aria-expanded="false">
-                    <span class="l-name">snowdrift-orm</span>
-                    <span class="l-sum">多租户、@DataScope 数据权限、字段加解密</span>
-                    <span class="l-tag">2 个构件</span><span class="l-arrow">▼</span>
-                </button>
-                <div class="l-body"><dl class="l-dl">
-                    <dt>构件</dt><dd><code>com.snowdrift : snowdrift-orm-base</code><br><code>com.snowdrift : snowdrift-orm-mp</code></dd>
+                </dl>
+</article>
+<article id="m-orm">
+<h3>数据访问</h3><p>多租户、@DataScope 数据权限、字段加解密</p>
+<dl class="l-dl">
+                    <dt>构件</dt><dd><code>snowdrift-orm-base</code><br><code>snowdrift-orm-mp</code></dd>
                     <dt>配置</dt><dd><code>snowdrift.orm.mp</code> · <code>snowdrift.orm.mp.tenant</code> · <code>snowdrift.orm.mp.pagination</code></dd>
                     <dt>能力</dt><dd>MyBatis-Plus 插件体系：多租户、数据权限、防全表更新删除、乐观锁、分页（单页上限可配）；@DataScope 六种范围（NONE / ALL / DEPT / DEPT_AND_SUB / SELF / CUSTOM）；字段透明加解密（AES-GCM，密文带 {ENC} 前缀）；自动填充租户、操作人与时间。</dd>
-                </dl></div>
-            </div>
-
-            <div class="unit">
-                <button class="layer" aria-expanded="false">
-                    <span class="l-name">snowdrift-cache</span>
-                    <span class="l-sum">Caffeine / Redis 缓存，分布式锁与防重</span>
-                    <span class="l-tag">3 个构件</span><span class="l-arrow">▼</span>
-                </button>
-                <div class="l-body"><dl class="l-dl">
-                    <dt>构件</dt><dd><code>com.snowdrift : snowdrift-cache-base</code><br><code>com.snowdrift : snowdrift-cache-caffeine</code><br><code>com.snowdrift : snowdrift-cache-redis</code></dd>
+                </dl>
+</article>
+<article id="m-cache">
+<h3>缓存与锁</h3><p>Caffeine / Redis 缓存，分布式锁与防重</p>
+<dl class="l-dl">
+                    <dt>构件</dt><dd><code>snowdrift-cache-base</code><br><code>snowdrift-cache-caffeine</code><br><code>snowdrift-cache-redis</code></dd>
                     <dt>配置</dt><dd><code>snowdrift.cache</code> · <code>snowdrift.cache.redisson</code></dd>
                     <dt>能力</dt><dd>ICacheService 统一缓存 API，Caffeine 与 Redis 两种后端；@DistributedLock 基于 Redisson，看门狗自动续期；@RepeatSubmit 防重复提交，key 支持 SpEL；统一的序列化与 key 生成。</dd>
-                </dl></div>
-            </div>
-
-            <div class="unit">
-                <button class="layer" aria-expanded="false">
-                    <span class="l-name">snowdrift-security</span>
-                    <span class="l-sum">Sa-Token / Spring Security 双后端</span>
-                    <span class="l-tag">3 个构件</span><span class="l-arrow">▼</span>
-                </button>
-                <div class="l-body"><dl class="l-dl">
-                    <dt>构件</dt><dd><code>com.snowdrift : snowdrift-security-base</code><br><code>com.snowdrift : snowdrift-security-satoken</code><br><code>com.snowdrift : snowdrift-security-spring</code></dd>
+                </dl>
+</article>
+<article id="m-security">
+<h3>安全认证</h3><p>Sa-Token / Spring Security 双后端</p>
+<dl class="l-dl">
+                    <dt>构件</dt><dd><code>snowdrift-security-base</code><br><code>snowdrift-security-satoken</code><br><code>snowdrift-security-spring</code></dd>
                     <dt>配置</dt><dd><code>snowdrift.security.sa-token</code> · <code>snowdrift.security.spring</code></dd>
                     <dt>能力</dt><dd>Spring 后端未启用且宿主未自定义安全链时，默认放行全部请求。两个后端共用 ISecurityService 抽象；@Anonymous 标注公开方法，按「路径 + 方法」精确放行；TokenStore 支持 Redis 或内存，绝对超时与闲置超时分开控制；两个后端同时启用会在启动期直接失败。</dd>
-                </dl></div>
-            </div>
-
-            <div class="unit">
-                <button class="layer" aria-expanded="false">
-                    <span class="l-name">snowdrift-schedule</span>
-                    <span class="l-sum">Quartz / XXL-JOB 双实现，运行时 CRUD</span>
-                    <span class="l-tag">3 个构件</span><span class="l-arrow">▼</span>
-                </button>
-                <div class="l-body"><dl class="l-dl">
-                    <dt>构件</dt><dd><code>com.snowdrift : snowdrift-schedule-base</code><br><code>com.snowdrift : snowdrift-schedule-quartz</code><br><code>com.snowdrift : snowdrift-schedule-xxljob</code></dd>
+                </dl>
+</article>
+<article id="m-schedule">
+<h3>任务调度</h3><p>Quartz / XXL-JOB 双实现，运行时 CRUD</p>
+<dl class="l-dl">
+                    <dt>构件</dt><dd><code>snowdrift-schedule-base</code><br><code>snowdrift-schedule-quartz</code><br><code>snowdrift-schedule-xxljob</code></dd>
                     <dt>配置</dt><dd><code>snowdrift.schedule.quartz</code> · <code>snowdrift.schedule.xxl-job</code></dd>
                     <dt>能力</dt><dd>IScheduleService 统一调度 API；运行时任务增删改查、暂停、恢复、手动触发；XXL-JOB 自动登录与多 Admin 地址故障转移；会话失效按响应结构识别，重登后只重放一次。</dd>
-                </dl></div>
-            </div>
-
-            <div class="unit">
-                <button class="layer" aria-expanded="false">
-                    <span class="l-name">snowdrift-mq</span>
-                    <span class="l-sum">Kafka / RabbitMQ / RocketMQ 三种原生客户端</span>
-                    <span class="l-tag">4 个构件</span><span class="l-arrow">▼</span>
-                </button>
-                <div class="l-body"><dl class="l-dl">
-                    <dt>构件</dt><dd><code>com.snowdrift : snowdrift-mq-base</code><br><code>com.snowdrift : snowdrift-mq-kafka</code><br><code>com.snowdrift : snowdrift-mq-rabbitmq</code><br><code>com.snowdrift : snowdrift-mq-rocketmq</code></dd>
+                </dl>
+</article>
+<article id="m-mq">
+<h3>消息队列</h3><p>Kafka / RabbitMQ / RocketMQ 三种原生客户端</p>
+<dl class="l-dl">
+                    <dt>构件</dt><dd><code>snowdrift-mq-base</code><br><code>snowdrift-mq-kafka</code><br><code>snowdrift-mq-rabbitmq</code><br><code>snowdrift-mq-rocketmq</code></dd>
                     <dt>配置</dt><dd><code>snowdrift.mq</code> · <code>snowdrift.mq.kafka</code> · <code>snowdrift.mq.rabbitmq</code> · <code>snowdrift.mq.rocketmq</code></dd>
                     <dt>能力</dt><dd>IMqService 统一发送，底层直连 spring-kafka / spring-amqp / rocketmq-spring 三种原生客户端，<b>不引入 Spring Cloud Stream</b>；身份头 HMAC-SHA256 签名，默认开启；三种 MQ 各自的容器上下文拦截器；延迟消息按 broker 能力支持（RocketMQ 原生延迟等级、RabbitMQ 需装 delayed-message 插件、Kafka 不支持）；批量发送与发送拦截器链；多个实现同时启用会在启动期直接失败。</dd>
-                </dl></div>
-            </div>
-
-            <div class="unit">
-                <button class="layer" aria-expanded="false">
-                    <span class="l-name">snowdrift-oss</span>
-                    <span class="l-sum">对象存储统一 API，五种后端</span>
-                    <span class="l-tag">6 个构件</span><span class="l-arrow">▼</span>
-                </button>
-                <div class="l-body"><dl class="l-dl">
-                    <dt>构件</dt><dd><code>com.snowdrift : snowdrift-oss-base</code><br><code>com.snowdrift : snowdrift-oss-local</code><br><code>com.snowdrift : snowdrift-oss-minio</code><br><code>com.snowdrift : snowdrift-oss-aliyun</code><br><code>com.snowdrift : snowdrift-oss-qiniu</code><br><code>com.snowdrift : snowdrift-oss-tencent</code></dd>
+                </dl>
+</article>
+<article id="m-oss">
+<h3>对象存储</h3><p>对象存储统一 API，五种后端</p>
+<dl class="l-dl">
+                    <dt>构件</dt><dd><code>snowdrift-oss-base</code><br><code>snowdrift-oss-local</code><br><code>snowdrift-oss-minio</code><br><code>snowdrift-oss-aliyun</code><br><code>snowdrift-oss-qiniu</code><br><code>snowdrift-oss-tencent</code></dd>
                     <dt>配置</dt><dd><code>snowdrift.oss</code></dd>
                     <dt>能力</dt><dd>IOssService 统一对象存储 API：本地 / MinIO / 阿里云 / 七牛 / 腾讯云；上传、下载、删除、批量删除、存在性判断、带过期的签名 URL（本地存储会忽略过期参数）；多实例策略工厂，支持运行时 reload() 热更新。</dd>
-                </dl></div>
-            </div>
-
-            <div class="unit">
-                <button class="layer" aria-expanded="false">
-                    <span class="l-name">snowdrift-social</span>
-                    <span class="l-sum">钉钉授权与事件监听</span>
-                    <span class="l-tag">1 个构件</span><span class="l-arrow">▼</span>
-                </button>
-                <div class="l-body"><dl class="l-dl">
-                    <dt>构件</dt><dd><code>com.snowdrift : snowdrift-social-dingtalk</code></dd>
+                </dl>
+</article>
+<article id="m-social">
+<h3>第三方平台</h3><p>钉钉授权与事件监听</p>
+<dl class="l-dl">
+                    <dt>构件</dt><dd><code>snowdrift-social-dingtalk</code></dd>
                     <dt>配置</dt><dd><code>snowdrift.social.dingtalk</code></dd>
                     <dt>能力</dt><dd>通过 base.enabled 和 event-listener.enabled 分别启用基础服务和事件监听。微信和企业微信目前仅预留工程。</dd>
-                </dl></div>
-            </div>
-
-            <div class="unit">
-                <button class="layer" aria-expanded="false">
-                    <span class="l-name">snowdrift-jsonschema</span>
-                    <span class="l-sum">动态表单生成与配置校验</span>
-                    <span class="l-tag">1 个构件</span><span class="l-arrow">▼</span>
-                </button>
-                <div class="l-body"><dl class="l-dl">
-                    <dt>构件</dt><dd><code>com.snowdrift : snowdrift-jsonschema</code></dd>
+                </dl>
+</article>
+<article id="m-jsonschema">
+<h3>配置校验</h3><p>动态表单生成与配置校验</p>
+<dl class="l-dl">
+                    <dt>构件</dt><dd><code>snowdrift-jsonschema</code></dd>
                     <dt>配置</dt><dd><code>snowdrift.jsonschema</code></dd>
                     <dt>能力</dt><dd>根据 Java 类型、@SchemaField 和校验注解生成 JSON Schema，支持动态选项。默认启用，选项按配置类缓存。</dd>
-                </dl></div>
-            </div>
+                </dl>
+</article>
+</div>
+<div id="example"><h3>选择 Maven 构件</h3><select aria-label="选择 Maven 构件"></select><div class="snip">
+                    <div class="snip-cap"><span>pom.xml — 引入一个模块</span><button class="copy" data-copy="dep" type="button">复制</button></div>
+                    <pre><code class="language-xml" id="dep">&lt;dependency&gt;
+  &lt;groupId&gt;com.snowdrift&lt;/groupId&gt;
+  &lt;artifactId&gt;snowdrift-orm-mp&lt;/artifactId&gt;
+&lt;/dependency&gt;</code></pre>
+                </div>
 
-        </div>
-    </div>
-</section>
-
-<!-- ═══ 默认值 ═══ -->
-<section class="sec" id="defaults">
-    <div class="wrap">
-        <div class="sec-label">默认值</div>
-        <h2>默认值不是随手填的</h2>
-        <p class="sec-sub">
-            脚手架的一半价值在能力，另一半在默认值。下面每一条都能在代码里找到出处，也都留了开关 ——
-            但默认那一侧是保守的，因为「忘了配」比「配错了」更常见。
-        </p>
-
-        <div class="defs surface">
+<p>版本由 <a href="#start" style="color:var(--blue)">Snowdrift BOM</a> 统一管理。</p>
+<div id="java" hidden><div class="snip"><div class="snip-cap">Java<button class="copy" data-copy="demo">复制</button></div><pre><code id="demo">String schema = generator.generate(Settings.class);
+validator.validate(json, Settings.class);</code></pre></div></div></div></div>
+<section id="start" hidden><h2>接入指南</h2><div class="setup"><div><h3>从源码安装</h3><p>已有私服构件时可跳过这一步。</p>
+<div class="snip">
+                    <div class="snip-cap"><span>Shell</span><button class="copy" data-copy="clone" type="button">复制</button></div>
+                    <pre><code class="language-bash" id="clone">git clone https://github.com/gaoyzelov/snowdrift-projects.git
+cd snowdrift-projects
+mvn clean install -DskipTests</code></pre>
+                </div>
+<h3>在项目中导入 BOM</h3>
+<div class="snip">
+                    <div class="snip-cap"><span>pom.xml — 版本由 BOM 仲裁</span><button class="copy" data-copy="bom" type="button">复制</button></div>
+                    <pre><code class="language-xml" id="bom">&lt;dependencyManagement&gt;
+  &lt;dependencies&gt;
+    &lt;dependency&gt;
+      &lt;groupId&gt;com.snowdrift&lt;/groupId&gt;
+      &lt;artifactId&gt;snowdrift-dependencies&lt;/artifactId&gt;
+      &lt;version&gt;1.0.0&lt;/version&gt;
+      &lt;type&gt;pom&lt;/type&gt;
+      &lt;scope&gt;import&lt;/scope&gt;
+    &lt;/dependency&gt;
+  &lt;/dependencies&gt;
+&lt;/dependencyManagement&gt;</code></pre>
+                </div>
+<p>在<a href="#m-base" style="color:#4355d9">模块索引</a>选择构件，将对应依赖加入业务项目的 <code>&lt;dependencies&gt;</code>。</p>
+</div><div><h3>版本基线</h3><div class="vers">
+                    <div><span>Java</span><b>17</b></div>
+                    <div><span>Spring Boot</span><b>3.5.16</b></div>
+                    <div><span>Spring Cloud</span><b>2025.0.2</b></div>
+                    <div><span>Spring Cloud Alibaba</span><b>2025.0.0.0</b></div>
+                    <div><span>MyBatis-Plus</span><b>3.5.15</b></div>
+                    <div><span>Dubbo</span><b>3.3.6</b></div>
+                    <div><span>Sa-Token</span><b>1.46.0</b></div>
+                    <div><span>Redisson</span><b>3.52.0</b></div>
+                    <div><span>XXL-JOB</span><b>3.4.1</b></div>
+                    <div><span>MinIO</span><b>9.0.0</b></div>
+                    <div><span>TransmittableThreadLocal</span><b>2.14.5</b></div>
+                    <div><span>Hutool</span><b>5.8.44</b></div>
+                    <div><span>MapStruct</span><b>1.6.3</b></div>
+                    <div><span>FastJson2</span><b>2.0.65</b></div>
+                    <div><span>ip2region</span><b>2.7.0</b></div>
+                    <div><span>bizlog-sdk</span><b>3.0.6</b></div></div></div></div></section>
+<section id="defaults" hidden><h2>默认配置</h2><p class="notice">Spring Security 后端未启用且宿主没有自定义安全链时，所有请求都会放行。使用该后端请显式设置 <code>snowdrift.security.spring.enabled=true</code>。</p>
+<div class="defs surface">
             <div class="def">
                 <div>
                     <h3>消息里的身份头，默认签名</h3>
@@ -554,7 +309,7 @@ footer p { margin-top: 1.1rem; font-size: .82rem; }
 
             <div class="def">
                 <div>
-                    <h3>接口文档，默认不对外</h3>
+                    <h3>启用认证后，接口文档默认需要登录</h3>
                     <div class="def-key">snowdrift.security.sa-token.exclude-path-patterns · snowdrift.security.spring.exclude-path-patterns</div>
                 </div>
                 <p>
@@ -591,92 +346,8 @@ footer p { margin-top: 1.1rem; font-size: .82rem; }
                 </p>
             </div>
         </div>
-    </div>
-</section>
-
-<!-- ═══ 引入 ═══ -->
-<section class="sec" id="adopt">
-    <div class="wrap">
-        <div class="sec-label">引入</div>
-        <h2>接入方式</h2>
-        <p class="sec-sub">
-            可从源码安装到本地仓库，也可部署到团队 Maven 仓库；接入项目通过 BOM 统一版本仲裁。
-            模块按需引入，只携带所选能力需要的依赖。
-        </p>
-
-        <div class="adopt">
-            <div class="surface pad">
-                <h3>1. 从源码构建（可选）</h3>
-                <p class="sec-sub">在本地试用或尚未部署构件时，可运行以下命令将构件安装到本地 Maven 仓库。</p>
-                <div class="snip">
-                    <div class="snip-cap"><span>Shell</span><button class="copy" data-copy="clone" type="button">复制</button></div>
-                    <pre><code class="language-bash" id="clone">git clone https://github.com/gaoyzelov/snowdrift-projects.git
-cd snowdrift-projects
-mvn clean install -DskipTests</code></pre>
-                </div>
-
-                <h3>2. 按需引入</h3>
-                <p class="sec-sub">引入哪个坐标，就得到哪一层能力。自动配置在引入后即生效，不需要写 <span class="c">@EnableXxx</span>。</p>
-                <div class="snip">
-                    <div class="snip-cap"><span>pom.xml — 版本由 BOM 仲裁</span><button class="copy" data-copy="bom" type="button">复制</button></div>
-                    <pre><code class="language-xml" id="bom">&lt;dependencyManagement&gt;
-  &lt;dependencies&gt;
-    &lt;dependency&gt;
-      &lt;groupId&gt;com.snowdrift&lt;/groupId&gt;
-      &lt;artifactId&gt;snowdrift-dependencies&lt;/artifactId&gt;
-      &lt;version&gt;1.0.0&lt;/version&gt;
-      &lt;type&gt;pom&lt;/type&gt;
-      &lt;scope&gt;import&lt;/scope&gt;
-    &lt;/dependency&gt;
-  &lt;/dependencies&gt;
-&lt;/dependencyManagement&gt;</code></pre>
-                </div>
-                <div class="snip">
-                    <div class="snip-cap"><span>pom.xml — 引入一个模块</span><button class="copy" data-copy="dep" type="button">复制</button></div>
-                    <pre><code class="language-xml" id="dep">&lt;dependency&gt;
-  &lt;groupId&gt;com.snowdrift&lt;/groupId&gt;
-  &lt;artifactId&gt;snowdrift-orm-mp&lt;/artifactId&gt;
-&lt;/dependency&gt;</code></pre>
-                </div>
-            </div>
-
-            <div class="surface pad">
-                <h3>版本基线</h3>
-                <p class="sec-sub">
-                    由 <span class="c">snowdrift-dependencies</span> 统一仲裁：引入这个 BOM 之后，
-                    下面这些库不需要你自己再关心版本。
-                </p>
-                <div class="vers">
-                    <div><span>Java</span><b>17</b></div>
-                    <div><span>Spring Boot</span><b>3.5.16</b></div>
-                    <div><span>Spring Cloud</span><b>2025.0.2</b></div>
-                    <div><span>Spring Cloud Alibaba</span><b>2025.0.0.0</b></div>
-                    <div><span>MyBatis-Plus</span><b>3.5.15</b></div>
-                    <div><span>Dubbo</span><b>3.3.6</b></div>
-                    <div><span>Sa-Token</span><b>1.46.0</b></div>
-                    <div><span>Redisson</span><b>3.52.0</b></div>
-                    <div><span>XXL-JOB</span><b>3.4.1</b></div>
-                    <div><span>MinIO</span><b>9.0.0</b></div>
-                    <div><span>TransmittableThreadLocal</span><b>2.14.5</b></div>
-                    <div><span>Hutool</span><b>5.8.44</b></div>
-                    <div><span>MapStruct</span><b>1.6.3</b></div>
-                    <div><span>FastJson2</span><b>2.0.65</b></div>
-                    <div><span>ip2region</span><b>2.7.0</b></div>
-                    <div><span>bizlog-sdk</span><b>3.0.6</b></div>
-                </div>
-            </div>
-        </div>
-    </div>
-</section>
-
-<!-- ═══ 现状与取舍 ═══ -->
-<section class="sec" id="status">
-    <div class="wrap">
-        <div class="sec-label">项目概况</div>
-        <h2>项目概况与约定</h2>
-        <p class="sec-sub">接入前先了解当前实现范围、响应契约与许可证。</p>
-
-        <div class="status surface">
+    </section>
+<section id="status" hidden><h2>项目约定</h2><div class="status surface">
             <div>
                 <b>已实现</b>
                 <p>13 个功能模块、28 个可依赖构件已实现。2026-12-25 全仓回归共运行 <b>1447</b> 个测试用例，0 失败、0 错误、0 跳过。</p>
@@ -690,49 +361,66 @@ mvn clean install -DskipTests</code></pre>
                 <p>Apache License 2.0。</p>
             </div>
         </div>
-    </div>
-</section>
+    </section>
 
-</main>
 
-<footer>
-    <div class="wrap">
-        <div class="foot">
-            <div class="foot-l">
-                <a href="https://github.com/gaoyzelov/snowdrift-projects" target="_blank" rel="noopener">GitHub 仓库</a>
-                <a href="#modules">模块</a>
-                <a href="#defaults">默认值</a>
-                <a href="#adopt">引入</a>
-                <a href="https://github.com/gaoyzelov" target="_blank" rel="noopener">作者</a>
-            </div>
-            <span>Apache-2.0</span>
-        </div>
-        <p>Snowdrift（雪堆）— Spring Cloud 微服务基础设施，按构件取用。</p>
-    </div>
-</footer>
+</div></div></main><footer><a href="#top">回到顶部 ↑</a><a href="https://github.com/gaoyzelov/snowdrift-projects">GitHub ↗</a><a href="https://github.com/gaoyzelov">作者 ↗</a></footer>
 
-<script src="https://cdn.bootcdn.net/ajax/libs/highlight.js/11.11.1/highlight.min.js"></script>
 <script>
-(function () {
-'use strict';
-/* 整段包在 IIFE 里：顶层 const 会与 window.top / window.name 这类既有全局冲突，
-   一旦冲突，脚本在求值前就整体抛错。 */
-
-/* ── 模块层展开 ── */
-document.getElementById('layers').addEventListener('click', function (e) {
-    var btn = e.target.closest('.layer');
-    if (!btn) return;
-    btn.setAttribute('aria-expanded',
-        btn.getAttribute('aria-expanded') === 'true' ? 'false' : 'true');
-});
-
-/* ── 顶栏分隔线 ── */
-var topbar = document.getElementById('top');
-var onScroll = function () { topbar.classList.toggle('stuck', window.scrollY > 8); };
-onScroll();
-window.addEventListener('scroll', onScroll, { passive: true });
-
-/* ── 复制代码 ── */
+const $=selector=>document.querySelector(selector)
+const links=[...document.querySelectorAll('aside a')]
+const search=$('input'),select=$('select'),dep=$('#dep'),template=dep.textContent
+const mobile=$('#mobile')
+function toggleMenu(open){
+ $('aside').classList.toggle('open',open)
+ mobile.setAttribute('aria-expanded',String(open))
+}
+mobile.onclick=()=>toggleMenu(!$('aside').classList.contains('open'))
+select.onchange=()=>dep.textContent=template.replace('snowdrift-orm-mp',select.value)
+function route(){
+ const hash=location.hash.slice(1)
+ const id=hash==='modules'?'m-base':hash
+ const page=document.getElementById(id)
+ const home=!page||!page.matches('article,section')
+ $('.home').hidden=!home
+ $('.docs').hidden=home
+ document.querySelectorAll('article,section').forEach(el=>el.hidden=el!==page)
+ const isModule=!home&&page.matches('article')
+ $('.layout').hidden=!isModule
+ $('#java').hidden=id!=='m-jsonschema'
+ links.forEach(link=>link.setAttribute('aria-current',String(link.hash==='#'+id)))
+ const title=home?'首页':page.querySelector('h2,h3').textContent
+ $('#where').textContent=isModule?'模块文档 / '+title:title
+ document.title='Snowdrift · '+title
+ if(isModule){
+  select.replaceChildren()
+  page.querySelectorAll('dd:first-of-type code').forEach(code=>{
+   select.add(new Option(code.textContent,code.textContent))
+  })
+  select.onchange()
+ }
+ search.value=''
+ filter()
+ toggleMenu(false)
+ window.scrollTo(0,0)
+}
+function filter(){
+ const word=search.value.trim().toLowerCase()
+ links.forEach(link=>link.hidden=!document.getElementById(link.hash.slice(1)).textContent.toLowerCase().includes(word))
+ $('#empty').hidden=links.some(link=>!link.hidden)
+}
+search.oninput=filter
+search.onkeydown=e=>{if(e.key==='Enter')links.find(link=>!link.hidden)?.click()}
+document.addEventListener('keydown',e=>{
+ if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&e.target!==search){
+  e.preventDefault()
+  if($('.docs').hidden)location.hash='modules'
+  requestAnimationFrame(()=>{toggleMenu(true);search.focus()})
+ }
+})
+links.forEach(link=>link.onclick=()=>toggleMenu(false))
+window.onhashchange=route
+route()
 document.querySelectorAll('.copy').forEach(function (btn) {
     btn.addEventListener('click', function () {
         var src = document.getElementById(btn.dataset.copy);
@@ -744,10 +432,9 @@ document.querySelectorAll('.copy').forEach(function (btn) {
             setTimeout(function () { btn.textContent = '复制'; delete btn.dataset.done; }, 1800);
         };
         if (navigator.clipboard) {
-            navigator.clipboard.writeText(text).then(done).catch(function () { fallback(text); done(); });
+            navigator.clipboard.writeText(text).then(done).catch(function () { if(fallback(text))done();else btn.textContent="请手动复制"; });
         } else {
-            fallback(text);
-            done();
+            if(fallback(text))done();else btn.textContent='请手动复制';
         }
     });
 });
@@ -758,15 +445,8 @@ function fallback(text) {
     ta.style.cssText = 'position:fixed;top:-1000px';
     document.body.appendChild(ta);
     ta.select();
-    try { document.execCommand('copy'); } catch (e) { /* 忽略：用户可手动选中复制 */ }
-    document.body.removeChild(ta);
+    try { return document.execCommand('copy'); } catch { return false } finally {
+    document.body.removeChild(ta); }
 }
 
-/* ── 代码高亮（BootCDN 不可达时自动跳过，代码仍可读） ── */
-if (window.hljs) {
-    document.querySelectorAll('pre code').forEach(function (el) { hljs.highlightElement(el); });
-}
-})();
-</script>
-</body>
-</html>
+</script></body></html>
