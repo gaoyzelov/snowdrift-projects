@@ -158,12 +158,14 @@ class KafkaMqServiceImplTest {
     @Test
     @DisplayName("原生异步发送成功：future 完成并携带映射后的结果")
     void asyncSendSuccess() {
+        MDC.put("traceId", "caller");
         stubMetadata("order", 5, 99L, 2000L);
         stubSend(CompletableFuture.completedFuture(sendResult));
         KafkaMqServiceImpl service = newService();
 
         CompletableFuture<MqSendResult> future = service.sendAsync("order", "k", "payload");
 
+        assertThat(MDC.get("traceId")).isEqualTo("caller");
         assertThat(future.join().getMessageId()).isEqualTo("order-5-99");
     }
 

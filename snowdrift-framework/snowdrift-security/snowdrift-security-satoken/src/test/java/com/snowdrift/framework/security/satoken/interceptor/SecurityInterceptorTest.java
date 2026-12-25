@@ -11,6 +11,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.method.HandlerMethod;
+import org.springframework.web.servlet.AsyncHandlerInterceptor;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -56,6 +57,17 @@ class SecurityInterceptorTest {
 
     private HandlerMethod handler(String method) throws NoSuchMethodException {
         return new HandlerMethod(new DemoController(), DemoController.class.getMethod(method));
+    }
+
+    @Test
+    void asyncDispatchReleasesRequestThread() throws Exception {
+        var handler = handler("privateApi");
+        when(securityService.getContext()).thenReturn(SecurityContext.builder().userId(1L).build());
+        interceptor.preHandle(request, response, handler);
+        assertThat(SecurityContextHolder.peekContext()).isNotNull();
+        assertThat(interceptor).isInstanceOf(AsyncHandlerInterceptor.class);
+        ((AsyncHandlerInterceptor) interceptor).afterConcurrentHandlingStarted(request, response, handler);
+        assertThat(SecurityContextHolder.peekContext()).isNull();
     }
 
     @Test

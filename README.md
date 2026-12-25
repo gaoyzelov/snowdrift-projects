@@ -18,7 +18,7 @@
 
 **Snowdrift（雪堆）** 是一个面向 Spring Cloud 微服务架构的开源基础设施脚手架，以"开箱即用、按需引入、安全默认"为设计理念，为 Java 后端开发团队提供经过工程验证的企业级基础能力层。
 
-项目涵盖 **11 个功能模块（含多后端实现共 33 个 Maven 子模块）**，覆盖了微服务开发中最高频的基础设施需求——从统一响应与异常处理，到多后端缓存与分布式锁；从多租户 ORM 增强到消息队列封装；从对象存储策略化接入到 Dubbo RPC 上下文传播。所有模块均在 Spring Boot 3.x 自动配置机制之上构建，通过 `@ConditionalOnProperty` 等条件注解实现按需激活，零代码侵入即可集成到既有项目中。
+项目包含 **13 个功能模块**。业务服务可以按需引入基础能力及对应后端，具体启用条件和配置项见各模块文档。
 
 ## 快速开始
 
@@ -27,10 +27,10 @@
 mvn clean install -DskipTests
 
 # 构建单个模块
-mvn clean install -pl snowdrift-framework/snowdrift-base
+mvn clean install -am -pl snowdrift-framework/snowdrift-base
 
 # 构建深层子模块
-mvn clean install -pl snowdrift-framework/snowdrift-cache/snowdrift-cache-redis
+mvn clean install -am -pl snowdrift-framework/snowdrift-cache/snowdrift-cache-redis
 ```
 
 **环境要求**：Java 17+、Maven 3.8+
@@ -52,7 +52,9 @@ snowdrift（雪堆）
 │   ├── snowdrift-schedule   ← 分布式调度：Quartz / XXL-JOB 双实现
 │   ├── snowdrift-mq         ← 消息队列：Kafka / RocketMQ / RabbitMQ
 │   ├── snowdrift-orm        ← ORM 增强：自动填充、多租户、数据权限、字段加密
-│   └── snowdrift-rpc        ← RPC 集成：Dubbo 上下文传播、异常处理、调用日志
+│   ├── snowdrift-rpc        ← RPC 集成：Dubbo 上下文传播、异常处理、调用日志
+│   ├── snowdrift-social     ← 第三方平台集成（钉钉）
+│   └── snowdrift-jsonschema ← 动态配置 Schema 生成与校验
 ```
 
 ## 📖 文档索引
@@ -72,6 +74,8 @@ snowdrift（雪堆）
 | snowdrift-mq | [README](snowdrift-framework/snowdrift-mq/README.md) | Kafka / RocketMQ / RabbitMQ 消息队列 |
 | snowdrift-orm | [README](snowdrift-framework/snowdrift-orm/README.md) | MyBatis-Plus：多租户、数据权限、字段加密 |
 | snowdrift-rpc | [README](snowdrift-framework/snowdrift-rpc/README.md) | Dubbo 上下文传播、异常处理 |
+| snowdrift-social | [钉钉 README](snowdrift-framework/snowdrift-social/snowdrift-social-dingtalk/README.md) | 钉钉集成，微信和企业微信暂为占位模块 |
+| snowdrift-jsonschema | [README](snowdrift-framework/snowdrift-jsonschema/README.md) | 动态配置 Schema 生成与校验 |
 
 ## 核心特性
 
@@ -164,15 +168,15 @@ snowdrift:
 | Sa-Token | `snowdrift-security-satoken` | `snowdrift.security.sa-token.enabled=true` |
 | Spring Security | `snowdrift-security-spring` | `snowdrift.security.spring.enabled=true` |
 
+选择一个后端并显式启用。Spring 后端未启用且宿主没有自定义安全链时，会放行全部请求，详见[安全模块说明](snowdrift-framework/snowdrift-security/README.md)。
+
 ```yaml
 snowdrift:
   security:
     sa-token:
+      enabled: true
       header-name: Authorization
       timeout: 86400
-      exclude-path-patterns:
-        - /swagger-ui/**
-        - /v3/api-docs/**
 ```
 
 ### 分布式调度
@@ -315,6 +319,8 @@ public Result<Order> createOrder(@RequestBody OrderDTO dto) { ... }
 | snowdrift-mq | ✅ 完成 |
 | snowdrift-orm | ✅ 完成 |
 | snowdrift-rpc | ✅ 完成 |
+| snowdrift-social | 钉钉部分实现 |
+| snowdrift-jsonschema | 已提供生成与校验 |
 
 ## 提交规范
 

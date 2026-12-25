@@ -451,12 +451,15 @@ class ApiLogAspectTest {
         setupContexts();
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("accessToken", "at.xyz");
+        body.put("tokenValue", "login-token-value");
+        body.put("tokenName", "Authorization");
         body.put("nickname", "管理员");
 
         aspect.around(joinPoint(Result.ok(body), new Payload()), anno("noMask", String.class));
 
         String responseBody = logService.single().getResponseBody();
-        assertThat(responseBody).doesNotContain("at.xyz").contains("管理员");
+        assertThat(responseBody).doesNotContain("at.xyz", "login-token-value")
+                .contains("管理员", "Authorization");
     }
 
     @Test

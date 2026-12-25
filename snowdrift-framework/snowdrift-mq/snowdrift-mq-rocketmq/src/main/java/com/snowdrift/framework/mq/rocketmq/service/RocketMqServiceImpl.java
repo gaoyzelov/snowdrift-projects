@@ -98,6 +98,7 @@ public class RocketMqServiceImpl extends AbstractMqService {
         validateSendArgs(topic, payload);
         fireBeforeSend(topic, key, payload);
         // 捕获调用方线程上下文，供 broker I/O 线程回调内恢复（与基类 executor 包装路径语义一致）
+        Thread caller = Thread.currentThread();
         Map<String, String> callerMdc = MDC.getCopyOfContextMap();
         SecurityContext callerSecurity = SecurityContextHolder.peekContext();
         try {
@@ -109,25 +110,25 @@ public class RocketMqServiceImpl extends AbstractMqService {
             rocketMQTemplate.asyncSend(topic, message, new SendCallback() {
                 @Override
                 public void onSuccess(SendResult sendResult) {
-                    replayContext(callerMdc, callerSecurity);
+                    Runnable cleanup = enterSendContext(caller, callerMdc, callerSecurity);
                     try {
                         MqSendResult result = toResult(sendResult);
                         fireAfterSend(topic, result);
                         future.complete(result);
                     } finally {
-                        clearReplayedContext();
+                        cleanup.run();
                     }
                 }
 
                 @Override
                 public void onException(Throwable throwable) {
-                    replayContext(callerMdc, callerSecurity);
+                    Runnable cleanup = enterSendContext(caller, callerMdc, callerSecurity);
                     try {
                         MqException mqException = toSendException(topic, throwable);
                         fireOnSendError(topic, mqException);
                         future.completeExceptionally(mqException);
                     } finally {
-                        clearReplayedContext();
+                        cleanup.run();
                     }
                 }
             }, sendTimeoutMillis);

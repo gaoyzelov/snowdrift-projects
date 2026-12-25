@@ -15,7 +15,6 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
 import java.time.Duration;
 
 /**
@@ -45,14 +44,13 @@ public class LocalOssServiceImpl extends AbstractOssService {
      */
     public LocalOssServiceImpl(@NonNull OssConfigDTO config) {
         super(config);
-        // 验证必要配置
         String endpoint = config.getEndpoint();
 
         if (StringUtils.isBlank(endpoint)) {
             throw new OssException("OSS 本地端点不能为空");
         }
 
-        this.storageRoot = Paths.get(endpoint);
+        this.storageRoot = Paths.get(endpoint).toAbsolutePath().normalize();
         initializeStorageDirectory();
     }
 
@@ -91,17 +89,21 @@ public class LocalOssServiceImpl extends AbstractOssService {
      * @throws OssException 路径越界或路径中存在符号链接时抛出
      */
     private Path resolveSecure(String objectKey) {
-        Path root = storageRoot.normalize();
-        Path target = root.resolve(normalizeObjectKey(objectKey)).normalize();
-        if (!target.startsWith(root)) {
-            throw new OssException("OSS 本地文件路径越界");
-        }
-        Path cursor = root;
-        for (Path segment : root.relativize(target)) {
+        Path target = resolveObjectPath(normalizeObjectKey(objectKey));
+        Path cursor = storageRoot;
+        for (Path segment : storageRoot.relativize(target)) {
             cursor = cursor.resolve(segment);
             if (Files.isSymbolicLink(cursor)) {
                 throw new OssException("OSS 本地文件路径越界（路径中存在符号链接）: " + segment);
             }
+        }
+        return target;
+    }
+
+    private Path resolveObjectPath(String normalizedKey) {
+        Path target = storageRoot.resolve(normalizedKey).normalize();
+        if (target.equals(storageRoot) || !target.startsWith(storageRoot)) {
+            throw new OssException("OSS 本地文件路径越界");
         }
         return target;
     }
@@ -118,35 +120,44 @@ public class LocalOssServiceImpl extends AbstractOssService {
      */
     @Override
     public OssResult upload(@NonNull OssUploadRequest request) {
-        // 校验请求参数
         request.validate();
-        // 校验域名配置：上传结果需返回可访问 URL，未配置域名时 getUrl 会抛异常；
-        // 提前到写盘前校验，避免文件已落盘却因缺少域名导致上传失败（遗留孤儿文件）
         if (StringUtils.isBlank(config.getDomain())) {
             throw new OssException("OSS 本地文件上传失败，缺少域名配置");
         }
-        // 构建对象键
         String objectKey = buildObjectKey(request.getObjectKey());
-        try (InputStream inputStream = request.getInputStream()) {
-            Path targetPath = resolveSecure(objectKey);
-            // 确保父目录存在
-            Path parentDir = targetPath.getParent();
-            if (parentDir != null && !Files.exists(parentDir)) {
-                Files.createDirectories(parentDir);
+        Path staging = null;
+        try {
+            Path targetPath;
+            long fileSize;
+            try (InputStream inputStream = request.getInputStream()) {
+                targetPath = resolveSecure(objectKey);
+                Files.createDirectories(targetPath.getParent());
+                // 同目录暂存，输入流成功关闭后才发布正式文件。
+                staging = Files.createFile(targetPath.resolveSibling("." + java.util.UUID.randomUUID() + ".part"));
+                try (var output = Files.newOutputStream(staging)) {
+                    fileSize = inputStream.transferTo(output);
+                }
             }
-            long fileSize = Files.copy(inputStream, targetPath, StandardCopyOption.REPLACE_EXISTING);
-
-            // 构建返回结果
             OssResult result = OssResult.builder()
                     .objectKey(objectKey)
                     .url(getUrl(objectKey, null))
                     .size(fileSize)
                     .build();
 
+            Files.move(staging, targetPath);
+            staging = null;
             log.debug("OSS 本地文件上传成功: objectKey={}, size={}", objectKey, fileSize);
             return result;
         } catch (IOException e) {
             throw ossError("OSS 本地上传失败", storageRoot.toString(), objectKey, e);
+        } finally {
+            if (staging != null) {
+                try {
+                    Files.deleteIfExists(staging);
+                } catch (IOException e) {
+                    log.warn("清理本地上传暂存文件失败: {}", staging, e);
+                }
+            }
         }
     }
 
@@ -231,11 +242,7 @@ public class LocalOssServiceImpl extends AbstractOssService {
     public String getUrl(String objectKey, Duration expiry) {
         // 本方法不访问文件系统，仅做词法校验；符号链接校验在 download / delete / exists 中进行
         String normalized = normalizeObjectKey(objectKey);
-        Path resolved = storageRoot.resolve(normalized).normalize();
-        if (!resolved.startsWith(storageRoot.normalize())) {
-            throw new OssException("OSS 本地文件路径越界");
-        }
-        // 必须配置域名，否则无法生成可访问的 URL
+        resolveObjectPath(normalized);
         if (StringUtils.isBlank(config.getDomain())) {
             throw new OssException("OSS 本地文件访问 URL 生成失败，缺少域名配置");
         }

@@ -1,8 +1,10 @@
 package com.snowdrift.framework.jsonschema.support;
 
-import com.alibaba.fastjson2.JSON;
-import com.alibaba.fastjson2.JSONException;
-import com.alibaba.fastjson2.JSONObject;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.ObjectReader;
 import com.google.common.cache.Cache;
 import com.google.common.cache.CacheBuilder;
 import com.networknt.schema.*;
@@ -18,6 +20,7 @@ import org.apache.commons.lang3.StringUtils;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 /**
  * 节点配置 JSON Schema 校验器。
@@ -25,26 +28,16 @@ import java.util.Objects;
  * <p>把用户提交的配置 JSON 交给 {@link JsonSchemaGenerator} 生成的 Schema 校验，校验不通过时抛
  * {@link BizException}，{@code code} 为 {@link ResultCode#BAD_REQUEST}，{@code msg} 汇总全部错误项。
  *
- * <p>两条边界：
- * <ul>
- *     <li><b>内容必须是 JSON 对象</b>：先用 fastjson2 解析一次，把「不是合法 JSON」与
- *         「是合法 JSON 但违反约束」分开报，前者不会进入 Schema 校验；</li>
- *     <li><b>编译后的 Schema 会缓存</b>：{@code Schema} 是线程安全的，编译一次可重复使用，
- *         避免每次校验都重新解析 Schema 原文。</li>
- * </ul>
- *
- * <p>错误信息里的路径取自网络校验库给出的实例位置（如 {@code engine}），关键字被翻译为中文，
- * 未收录的关键字回落原始英文消息——宁可中英混杂，也不要吞掉具体原因。
- *
  * @author 83674
  * @since 1.0.0
  */
 @Slf4j
 public class JsonSchemaValidator {
 
-    /**
-     * 关键字到中文提示的映射
-     */
+    private static final ObjectReader INPUT = new ObjectMapper().reader()
+            .with(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
+            .with(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS);
+
     private static final Map<String, String> KEYWORD_MESSAGES = Map.ofEntries(
             Map.entry("required", "缺少必填字段"),
             Map.entry("type", "数据类型不正确"),
@@ -108,18 +101,17 @@ public class JsonSchemaValidator {
         AssertUtil.notBlank(configJson, "配置内容不能为空");
         AssertUtil.notNull(configType, "配置类型不能为空");
 
-        assertJsonObject(configJson);
+        JsonNode input = parseObject(configJson);
         try {
-            List<Error> errors = schemaOf(configType).validate(configJson, InputFormat.JSON);
+            List<Error> errors = schemaOf(configType).validate(input);
             if (errors.isEmpty()) {
                 return;
             }
             String message = errors.stream()
                     .map(this::format)
                     .distinct()
-                    .reduce((left, right) -> left + "；" + right)
-                    .orElse("配置内容不符合要求");
-            log.warn("配置校验未通过: type={}, message={}", configType.getSimpleName(), message);
+                    .collect(Collectors.joining("；"));
+            log.warn("配置校验未通过: type={}, errors={}", configType.getSimpleName(), errors.size());
             throw new BizException(ResultCode.BAD_REQUEST.code(), message);
         } catch (BizException e) {
             throw e;
@@ -131,37 +123,20 @@ public class JsonSchemaValidator {
         }
     }
 
-    /**
-     * 断言内容是 JSON 对象
-     *
-     * <p>不把底层解析异常的消息透给用户：fastjson2 的提示带着 offset、版本号等实现细节，
-     * 对填配置的人没有意义；原始异常保留为 {@code cause}，排查时照样能拿到。
-     *
-     * @param configJson 配置内容
-     * @throws BizException 无法解析或不是 JSON 对象
-     */
-    private void assertJsonObject(String configJson) {
+    private JsonNode parseObject(String configJson) {
         try {
-            JSONObject object = JSON.parseObject(configJson);
-            if (object == null) {
+            JsonNode object = INPUT.readTree(configJson);
+            if (object == null || !object.isObject()) {
                 throw new BizException(ResultCode.BAD_REQUEST.code(), "配置内容必须是 JSON 对象");
             }
-        } catch (JSONException e) {
-            log.warn("配置内容不是合法 JSON 对象: length={}", configJson.length(), e);
+            return object;
+        } catch (JsonProcessingException e) {
+            // 解析异常可能携带配置原文，避免将其写入日志。
             throw new BizException(ResultCode.BAD_REQUEST.code(),
                     "配置内容不是合法的 JSON 对象，请检查格式", e);
         }
     }
 
-    /**
-     * 取编译后的 Schema，未命中时生成并编译
-     *
-     * <p>先向生成器要当前 Schema 文本（生成器自己缓存了文本，取用成本是一次 map 查找），
-     * 再按文本命中编译缓存：生成器返回什么，校验器就按什么校验，两侧永不分叉。
-     *
-     * @param configType 配置类型
-     * @return 编译后的 Schema
-     */
     private Schema schemaOf(Class<?> configType) {
         String schemaJson = schemaGenerator.generate(configType);
         Schema cached = schemaCache.getIfPresent(schemaJson);

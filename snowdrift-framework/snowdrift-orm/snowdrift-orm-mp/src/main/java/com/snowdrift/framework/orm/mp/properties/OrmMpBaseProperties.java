@@ -2,6 +2,7 @@ package com.snowdrift.framework.orm.mp.properties;
 
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
+import lombok.ToString;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.validation.annotation.Validated;
 
@@ -54,5 +55,6 @@ public class OrmMpBaseProperties implements Serializable {
      * AES 加密密钥（十六进制字符串，16/24/32 字节对应 AES-128/192/256）
      * <p>本项在配置文件中是明文，建议先用 Jasypt 等方案加密后再写入（同时须保护好加密口令本身）。</p>
      */
+    @ToString.Exclude
     private String cryptoKey;
 }

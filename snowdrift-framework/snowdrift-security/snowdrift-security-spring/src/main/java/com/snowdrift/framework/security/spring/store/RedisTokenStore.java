@@ -54,24 +54,23 @@ public class RedisTokenStore extends AbstractTokenStore {
 
     @Override
     protected void touch(String token, TokenEntry entry) {
-        // 刷新 lastActiveAt 并写回 Redis，使闲置超时基于真实最后活跃时间计算。
-        // Redis key TTL 取「距绝对过期剩余时间」与「闲置超时」中较小者；
-        // 绝对过期与闲置均未启用（expireAt 为 Long.MAX_VALUE 且 idle <= 0）时不设置 TTL（永不过期）。
         long now = System.currentTimeMillis();
+        if (entry.getExpireAt() <= now) {
+            return;
+        }
         TokenEntry updated = new TokenEntry(entry.getContext(), entry.getExpireAt(), now);
-        boolean absoluteExpiry = entry.getExpireAt() != Long.MAX_VALUE;
-        boolean idleExpiry = idle != null && idle.toMillis() > 0;
-        if (absoluteExpiry && idleExpiry) {
-            Duration remain = Duration.ofMillis(entry.getExpireAt() - now);
-            Duration ttl = remain.compareTo(idle) < 0 ? remain : idle;
-            redisTemplate.opsForValue().set(buildKey(token), updated, ttl);
-        } else if (absoluteExpiry) {
-            redisTemplate.opsForValue().set(buildKey(token), updated,
-                    Duration.ofMillis(entry.getExpireAt() - now));
-        } else if (idleExpiry) {
-            redisTemplate.opsForValue().set(buildKey(token), updated, idle);
+        Duration ttl = idle.toMillis() > 0 ? idle : null;
+        if (entry.getExpireAt() != Long.MAX_VALUE) {
+            Duration remaining = Duration.ofMillis(entry.getExpireAt() - now);
+            if (ttl == null || remaining.compareTo(ttl) < 0) {
+                ttl = remaining;
+            }
+        }
+        // 读取后可能已并发注销，续期不能重新创建会话。
+        if (ttl == null) {
+            redisTemplate.opsForValue().setIfPresent(buildKey(token), updated);
         } else {
-            redisTemplate.opsForValue().set(buildKey(token), updated);
+            redisTemplate.opsForValue().setIfPresent(buildKey(token), updated, ttl);
         }
     }
 

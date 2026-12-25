@@ -2,6 +2,7 @@ package com.snowdrift.framework.security.model;
 
 import lombok.Builder;
 import lombok.Data;
+import lombok.ToString;
 
 import java.io.Serializable;
 
@@ -23,6 +24,7 @@ public class TokenInfo implements Serializable {
     /**
      * Token 值
      */
+    @ToString.Exclude
     private String tokenValue;
 
     /**

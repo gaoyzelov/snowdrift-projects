@@ -116,6 +116,10 @@ public class SnowdriftCaffeineCacheServiceImpl extends AbstractCacheService {
 
     @Override
     public void doPut(String key, String value, Duration ttl) {
+        if (ttl == null) {
+            doPut(key, value);
+            return;
+        }
         varExpiration.put(key, value, ttl);
     }
 

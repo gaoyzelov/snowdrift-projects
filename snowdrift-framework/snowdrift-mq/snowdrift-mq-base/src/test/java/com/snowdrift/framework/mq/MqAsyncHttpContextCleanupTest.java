@@ -2,7 +2,10 @@ package com.snowdrift.framework.mq;
 
 import com.snowdrift.framework.context.http.HttpContext;
 import com.snowdrift.framework.context.http.HttpContextHolder;
+import com.snowdrift.framework.context.security.SecurityContext;
+import com.snowdrift.framework.context.security.SecurityContextHolder;
 import com.snowdrift.framework.mq.context.MqContextPropagator;
+import org.slf4j.MDC;
 import com.snowdrift.framework.mq.convert.FastJson2MqMessageConverter;
 import com.snowdrift.framework.mq.interceptor.MqInterceptorRegistry;
 import com.snowdrift.framework.mq.model.MqSendResult;
@@ -56,8 +59,33 @@ class MqAsyncHttpContextCleanupTest {
         return new MqContextPropagator(properties);
     }
 
+    @Test
+    void inlineTaskRestoresCallerContext() {
+        var service = new ProbeMqService(Runnable::run);
+        var http = HttpContext.builder().uri("/request").build();
+        var security = SecurityContext.builder().userId(8L).build();
+        HttpContextHolder.setContext(http);
+        SecurityContextHolder.setContext(security);
+        MDC.put("traceId", "caller");
+        service.sendAsync("topic", "key", "payload").join();
+        assertThat(service.seenInTask).containsExactly((HttpContext) null);
+        assertThat(HttpContextHolder.getContext()).isSameAs(http);
+        assertThat(SecurityContextHolder.peekContext()).isSameAs(security);
+        assertThat(MDC.get("traceId")).isEqualTo("caller");
+    }
+
+    @Test
+    void anonymousCallerClearsInheritedSecurityBeforeSending() {
+        var service = new ProbeMqService(Runnable::run);
+        SecurityContextHolder.setContext(SecurityContext.builder().userId(8L).build());
+        service.replayContext(null, null);
+        assertThat(SecurityContextHolder.peekContext()).isNull();
+    }
+
     @AfterEach
     void clear() {
+        MDC.clear();
+        SecurityContextHolder.clear();
         HttpContextHolder.clear();
     }
 

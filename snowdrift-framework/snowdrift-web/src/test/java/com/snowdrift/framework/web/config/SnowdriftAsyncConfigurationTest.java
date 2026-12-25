@@ -2,6 +2,9 @@ package com.snowdrift.framework.web.config;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.aop.interceptor.AsyncUncaughtExceptionHandler;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
@@ -23,6 +26,16 @@ import static org.mockito.Mockito.mock;
  * @since 1.0.0
  */
 class SnowdriftAsyncConfigurationTest {
+
+    @Test
+    @ExtendWith(OutputCaptureExtension.class)
+    void asyncFailureDoesNotLogArguments(CapturedOutput output) throws NoSuchMethodException {
+        var config = new SnowdriftAsyncConfiguration(mock(Executor.class));
+        config.snowdriftAsyncConfigurer().getAsyncUncaughtExceptionHandler()
+                .handleUncaughtException(new RuntimeException("async boom"),
+                        Object.class.getMethod("equals", Object.class), "private-value");
+        assertThat(output.getAll()).contains("async boom").doesNotContain("private-value");
+    }
 
     @Test
     @DisplayName("getAsyncExecutor 返回构造注入的执行器（同一实例）")

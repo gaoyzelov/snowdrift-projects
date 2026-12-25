@@ -10,7 +10,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.scheduling.annotation.AsyncConfigurer;
 import org.springframework.scheduling.annotation.EnableAsync;
 
-import java.util.Arrays;
 import java.util.concurrent.Executor;
 
 /**
@@ -33,19 +32,7 @@ public class SnowdriftAsyncConfiguration {
         this.executor = executor;
     }
 
-    /**
-     * 注册框架的异步配置器
-     *
-     * <p><b>必须用独立的 {@code @Bean} + {@code @ConditionalOnMissingBean}，而不是让本配置类
-     * {@code implements AsyncConfigurer}。</b>Spring 只允许容器中存在一个 {@link AsyncConfigurer}
-     * （{@code AbstractAsyncConfiguration#setConfigurers} 多于一个即抛
-     * {@code IllegalStateException("Only one AsyncConfigurer may exist")}），
-     * 而宿主自定义 {@code AsyncConfigurer}（设置自己的异步线程池的常规做法）在“配置类自身实现”的写法下
-     * 必然与之冲突；更糟的是该异常包在惰性 {@code SingletonSupplier} 里，
-     * 直到<b>首次 {@code @Async} 调用</b>才会抛出，远离配置现场。</p>
-     *
-     * @return 复用 {@code snowdriftAsyncExecutor} 的异步配置器；宿主已提供时退避
-     */
+    // Spring 只允许一个 AsyncConfigurer，宿主自定义时必须退避。
     @Bean
     @ConditionalOnMissingBean(AsyncConfigurer.class)
     public AsyncConfigurer snowdriftAsyncConfigurer() {
@@ -56,17 +43,9 @@ public class SnowdriftAsyncConfiguration {
                 return executor;
             }
 
-            /**
-             * 异步执行异常处理
-             *
-             * @return AsyncUncaughtExceptionHandler
-             */
             @Override
             public AsyncUncaughtExceptionHandler getAsyncUncaughtExceptionHandler() {
-                return (ex, method, params) -> log.error("异步执行方法: {}, 参数: {}, 发生异常",
-                        method.getName(),
-                        Arrays.toString(params),
-                        ex);
+                return (ex, method, params) -> log.error("异步方法 {} 执行失败", method.getName(), ex);
             }
         };
     }

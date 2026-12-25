@@ -1,5 +1,6 @@
 package com.snowdrift.framework.jsonschema.support;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -140,7 +141,7 @@ public class SchemaFieldModule implements Module {
         }
 
         WidgetTypeEnum widget = annotation.widget();
-        List<SelectOption> options = resolveOptions(field, annotation);
+        List<SelectOption> options = resolveOptions(field, annotation, context.getGeneratorConfig().getObjectMapper());
         if (!options.isEmpty()) {
             widget = WidgetTypeEnum.SELECT;
             writeOptions(node.putArray("oneOf"), options,
@@ -176,7 +177,7 @@ public class SchemaFieldModule implements Module {
      * @param annotation 字段注解
      * @return 去重后的选项；未指定提供者或提供者无数据时返回空列表
      */
-    private List<SelectOption> resolveOptions(FieldScope field, SchemaField annotation) {
+    private List<SelectOption> resolveOptions(FieldScope field, SchemaField annotation, ObjectMapper mapper) {
         Class<? extends SelectOptionProvider> providerClass = annotation.selectProvider();
         if (providerClass == null || SelectOptionProvider.None.class.equals(providerClass)) {
             return List.of();
@@ -195,15 +196,18 @@ public class SchemaFieldModule implements Module {
                     field.getName(), providerClass.getName());
             return List.of();
         }
-        Map<String, SelectOption> unique = new LinkedHashMap<>();
+        Map<Object, SelectOption> unique = new LinkedHashMap<>();
         for (SelectOption option : options) {
             if (option == null || option.getValue() == null) {
                 log.warn("忽略取值缺失的枚举选项: field={}, provider={}", field.getName(), providerClass.getName());
                 continue;
             }
-            SelectOption existing = unique.putIfAbsent(String.valueOf(option.getValue()), option);
+            JsonNode value = mapper.valueToTree(option.getValue());
+            // JSON 数字按数值比较，字符串 "1" 和数字 1 则是不同选项。
+            Object key = value.isNumber() ? value.decimalValue().stripTrailingZeros() : value;
+            SelectOption existing = unique.putIfAbsent(key, option);
             if (existing != null) {
-                log.warn("枚举选项取值重复，已忽略后者: field={}, value={}", field.getName(), option.getValue());
+                log.warn("枚举选项取值重复，已忽略后者: field={}", field.getName());
             }
         }
         return List.copyOf(unique.values());
@@ -248,9 +252,8 @@ public class SchemaFieldModule implements Module {
             }
             return text;
         } catch (IllegalArgumentException e) {
-            // NumberFormatException 也是它的子类，一并在这里拦住
-            log.warn("默认值与字段类型不匹配，已忽略: field={}, type={}, defaultValue={}",
-                    field.getName(), type.getSimpleName(), text);
+            log.warn("默认值与字段类型不匹配，已忽略: field={}, type={}",
+                    field.getName(), type.getSimpleName());
             return null;
         }
     }

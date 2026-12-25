@@ -44,6 +44,14 @@ class SnowdriftRedisCacheServiceImplTest {
 
     private SnowdriftRedisCacheServiceImpl service;
 
+    @Test
+    void nullTtlFallsBackToBackendPolicy() {
+        SnowdriftCacheProperties props = new SnowdriftCacheProperties();
+        props.setKeyTtl(null);
+        new SnowdriftRedisCacheServiceImpl(props, new JacksonCacheSerializer(), redisTemplate).put("k", "v", null);
+        verify(valueOperations).set("k", "\"v\"");
+    }
+
     @BeforeEach
     void setUp() {
         SnowdriftCacheProperties properties = new SnowdriftCacheProperties();

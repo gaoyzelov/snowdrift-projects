@@ -175,8 +175,9 @@ class DingTalkServiceImplTest {
 
     @Test
     void tokenToStringIsRedactedWhileJsonRemainsCompatible() {
-        AppAccessTokenVO app = new AppAccessTokenVO("fake-access", 7200L);
-        UserAccessTokenVO user = new UserAccessTokenVO("fake-user-access", "fake-refresh", "corp", 3600L);
+        AppAccessTokenVO app = AppAccessTokenVO.builder().accessToken("fake-access").expiresIn(7200L).build();
+        UserAccessTokenVO user = UserAccessTokenVO.builder().accessToken("fake-user-access")
+                .refreshToken("fake-refresh").corpId("corp").expireIn(3600L).build();
         assertThat(app.toString()).doesNotContain("fake-access");
         assertThat(user.toString()).doesNotContain("fake-user-access", "fake-refresh");
         assertThat(com.alibaba.fastjson2.JSON.parseObject(com.alibaba.fastjson2.JSON.toJSONString(app)).getString("accessToken"))

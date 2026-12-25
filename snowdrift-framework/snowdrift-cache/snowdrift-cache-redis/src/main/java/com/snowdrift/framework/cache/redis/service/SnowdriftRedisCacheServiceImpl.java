@@ -70,6 +70,10 @@ public class SnowdriftRedisCacheServiceImpl extends AbstractCacheService {
 
     @Override
     public void doPut(String key, String value, Duration ttl) {
+        if (ttl == null) {
+            doPut(key, value);
+            return;
+        }
         redisTemplate.opsForValue().set(key, value, ttl);
     }
 

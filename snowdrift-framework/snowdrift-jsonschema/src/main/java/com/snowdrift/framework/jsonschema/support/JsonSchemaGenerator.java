@@ -60,24 +60,17 @@ public class JsonSchemaGenerator {
                                Function<Class<? extends SelectOptionProvider>, List<SelectOption>> optionResolver) {
         AssertUtil.notNull(properties, "Schema 配置项不能为空");
 
-        // 模块顺序即优先级：同名关键字的 resolver 是「先注册者优先」（getFirstDefinedValue），
-        // 因此 SchemaFieldModule 必须在 JacksonModule 之前，否则 @JsonPropertyDescription 会抢走 description
+        // 同名属性优先采用 @SchemaField，其次才是 Jackson 注解。
         SchemaGeneratorConfigBuilder builder = new SchemaGeneratorConfigBuilder(
                 SchemaVersion.DRAFT_2020_12, OptionPreset.PLAIN_JSON)
-                // @SchemaField → title / description / default / x-* / oneOf
                 .with(new SchemaFieldModule(optionResolver))
-                // Jackson 注解：@JsonProperty 改名、@JsonIgnore 忽略
                 .with(new JacksonModule())
-                // Jakarta 校验：@NotNull → required，@Size/@Pattern/@Min 等 → 对应约束；
-                // pattern 必须显式开启 INCLUDE_PATTERN_EXPRESSIONS，否则 @Pattern 一个关键字都不输出
                 .with(new JakartaValidationModule(
                         JakartaValidationOption.NOT_NULLABLE_FIELD_IS_REQUIRED,
                         JakartaValidationOption.INCLUDE_PATTERN_EXPRESSIONS))
-                // 输出 $schema，便于前端与校验器直接识别方言
                 .with(Option.SCHEMA_VERSION_INDICATOR);
 
-        // withPropertySorter 是覆盖式 setter（最后调用者生效），必须在所有模块注册之后安装：
-        // 否则 JacksonModule 开启 RESPECT_JSONPROPERTY_ORDER 时会静默顶掉按 @SchemaField.order 的排序
+        // 最后设置排序，避免被模块覆盖。
         builder.forTypesInGeneral().withPropertySorter(SchemaFieldModule.PROPERTY_ORDER);
 
         SchemaGeneratorConfig config = builder.build();
@@ -129,7 +122,6 @@ public class JsonSchemaGenerator {
         }
         long fieldCount = countConfigFields(configType);
         if (fieldCount == 0) {
-            // 真的没有字段，属于合法的空配置，不必打扰
             return;
         }
         log.warn("配置类未生成任何属性，校验将全部放行: type={}, fields={}；"

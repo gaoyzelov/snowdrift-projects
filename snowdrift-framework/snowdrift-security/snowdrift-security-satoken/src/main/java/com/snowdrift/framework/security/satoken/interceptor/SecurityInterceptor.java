@@ -16,6 +16,7 @@ import com.snowdrift.framework.security.service.ISecurityService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.web.method.HandlerMethod;
+import org.springframework.web.servlet.AsyncHandlerInterceptor;
 
 import java.lang.reflect.Method;
 import java.util.Objects;
@@ -36,7 +37,7 @@ import java.util.Objects;
  * @date 2026/5/15
  * @since 1.0.0
  */
-public class SecurityInterceptor extends SaInterceptor {
+public class SecurityInterceptor extends SaInterceptor implements AsyncHandlerInterceptor {
 
     private final ISecurityService securityService;
 
@@ -56,12 +57,10 @@ public class SecurityInterceptor extends SaInterceptor {
         // 因此同样必须校验登录。只有 @Anonymous 能放行，且它只允许标注在方法上。
         Method method = handler instanceof HandlerMethod handlerMethod ? handlerMethod.getMethod() : null;
 
-        // 1. 标记了 @Anonymous 的方法直接放行
         if (Objects.nonNull(method) && method.isAnnotationPresent(Anonymous.class)) {
             return true;
         }
 
-        // 2. 调用安全服务校验登录状态（对全部处理器类型生效）
         securityService.checkLogin();
 
         if (Objects.isNull(method)) {
@@ -69,7 +68,6 @@ public class SecurityInterceptor extends SaInterceptor {
             return true;
         }
 
-        // 3. 从会话中捞出 SecurityContext 并放入 ThreadLocal，供后续业务代码使用
         SecurityContext sc = securityService.getContext();
         if (Objects.isNull(sc)) {
             throw new SecurityException(ResultCode.UNAUTHORIZED);
@@ -77,15 +75,11 @@ public class SecurityInterceptor extends SaInterceptor {
         SecurityContextHolder.setContext(sc);
 
         try {
-            // 4. 兼容 Sa-Token 自身的注解鉴权（@SaCheckLogin、@SaCheckRole 等）
             if (isAnnotation) {
                 SaAnnotationStrategy.instance.checkMethodAnnotation.accept(method);
             }
         } catch (RuntimeException | Error t) {
-            // preHandle 抛异常时 Spring MVC 不会回调本拦截器的 afterCompletion
-            // （HandlerExecutionChain 仅在 preHandle 返回 true 后才推进 interceptorIndex），
-            // 已写入的上下文会残留在容器线程上被后续请求复用，因此在此主动清理后再抛出。
-            // try 的范围紧贴 setContext 之后：此前的 checkLogin/getContext 抛异常时无上下文需要清理。
+            // preHandle 抛异常时 MVC 不会回调本拦截器的 afterCompletion。
             SecurityContextHolder.clear();
             if (t instanceof BizException bizException) {
                 throw bizException;
@@ -101,6 +95,12 @@ public class SecurityInterceptor extends SaInterceptor {
             throw BizException.wrap(t);
         }
         return true;
+    }
+
+    // MVC 异步请求会提前释放原线程，此时不会调用 afterCompletion。
+    @Override
+    public void afterConcurrentHandlingStarted(HttpServletRequest request, HttpServletResponse response, Object handler) {
+        SecurityContextHolder.clear();
     }
 
     @Override

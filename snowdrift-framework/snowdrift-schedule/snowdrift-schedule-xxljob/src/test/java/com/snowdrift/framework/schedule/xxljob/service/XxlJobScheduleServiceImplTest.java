@@ -329,7 +329,15 @@ class XxlJobScheduleServiceImplTest {
     }
 
     @Test
-    @DisplayName("listJobs：executorParam 非法 JSON 时降级为空 Map，不抛出")
+    @DisplayName("listJobs：executorParam 为 JSON null 时降级为空 Map")
+    void listJobsNullExecutorParamDegrades() {
+        mockedHttp.when(() -> HttpUtil.postForm(contains("/jobinfo/pageList"), any(), any(), any()))
+                .thenReturn("{\"code\":200,\"data\":{\"total\":1,\"data\":[{"
+                        + "\"id\":42,\"jobGroup\":7,\"executorHandler\":\"h\",\"executorParam\":\"null\"}]}}");
+        assertThat(service.listJobs().get(0).getParams()).isEmpty();
+    }
+
+    @Test
     void listJobsInvalidExecutorParamDegrades() {
         mockedHttp.when(() -> HttpUtil.postForm(contains("/jobinfo/pageList"), any(), any(), any()))
                 .thenReturn("{\"code\":200,\"data\":{\"total\":1,\"data\":[{"

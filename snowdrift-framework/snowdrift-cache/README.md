@@ -76,9 +76,8 @@ long n = cacheService.increment("login:fail:1", Duration.ofMinutes(5));
 说明：
 - `getExpire`：单位秒，`-1` 表示永不过期、`-2` 表示 key 不存在（Redis 与 Caffeine 两个实现语义一致）。
 - Hash 操作（`hget/hput/hdelete`）与 `increment` **仅 Redis 后端支持**；Caffeine 调用会抛 `BizException`。
-- **per-key TTL 两个后端都支持**：Caffeine 通过 Caffeine 的 `expireAfter(Expiry)` + `Policy.VarExpiration` 实现「带 TTL 写入 / `expire` / `getExpire`」；未显式指定 TTL 时按全局 `key-ttl` 过期。全局 `key-ttl` 配为 `null` 表示交给后端自持的默认过期策略。
-- **TTL 必须为正数**：显式传入的 TTL 与全局 `key-ttl` 都受同一约束，非正数直接抛 `BizException("缓存TTL必须大于 0")`。
-  注意 `key-ttl: 0` 在 Redis 侧 `entryTtl(ZERO)` 表示**不设置过期**（条目永不过期、无上界增长），与配置意图相反，因此这里统一 fail-fast 而不是静默放行。
+- **过期策略**：`put(key, value)` 和 `putIfAbsent(key, value)` 使用后端策略，Redis 不设置过期时间，Caffeine 使用全局 TTL。需要统一过期时间时请使用带 TTL 的重载，传入 `null` 会回落到全局 `key-ttl`。
+- **TTL 必须为正数**：带 TTL 的写入方法会校验实际使用的时长。Spring 配置中请保留正数的全局 TTL，避免 Redis Spring Cache 条目永久保留。
 
 ### 分布式锁 — @DistributedLock
 
@@ -269,26 +268,26 @@ public class MyCacheConfig implements CachingConfigurer {
 
 ## 测试
 
-三个子模块均已引入 `spring-boot-starter-test`（scope test，版本由 parent 托管），**共 127 个用例**（`mvn -pl snowdrift-framework/snowdrift-cache/snowdrift-cache-<backend> -am test` 实测全绿）：
+运行 `mvn -pl :snowdrift-cache-redis -am test` 可覆盖三个缓存子模块。下表列出主要测试场景。
 
 | 模块 | 测试类 | 覆盖点 |
 |------|--------|--------|
-| cache-base | `AbstractCacheServiceTest`(18) | key 前缀、序列化委派、TTL 兜底、11 类参数校验（含 delete/batchDelete、非正 TTL）、其余操作 |
-| cache-base | `SnowdriftKeyGeneratorTest`(11) | 简单类名格式、参数段整体摘要（128 位/恒定长度）、重载与位置语义、转义、null 与空串歧义 |
-| cache-base | `CacheSerializerTest`(7) | 缓存序列化器（Jackson）契约：setter-less 字段还原、循环引用、非法 JSON、集合/Map 限制、泛型 `Type` 重载还原元素类型、`cacheValueMapper` 类型信息 |
-| cache-base | `SpELUtilTest`(6) | 静态 key 直通、按参数求值、null/非法表达式回落、缓存不改变语义 |
-| cache-base | `RepeatSubmitAspectTest`(21) | 首次/重复/异常（含 `Error`）/中断路径、nonce 校验、interval 前置校验、非 Web 与 IP 不可识别放行、参数指纹（字段口径 / Map 键序无关 / 无 getter POJO）、URI 与作用域转义、请求绑定参数与文件参数过滤 |
-| cache-base | `DistributedLockAspectTest`(7) | 加锁/释放/异常与 Error 释放、加锁失败码与消息、自定义 message |
-| cache-base | `SnowdriftCachingErrorHandlerTest`(2) | 四类异常静默降级 |
-| cache-base | `SnowdriftCacheConfigurationTest`(6) | 默认注册 Jackson 序列化器、自定义覆盖、属性绑定、切面条件装配 |
-| cache-base | `SnowdriftCachingIntegrationTest`(2) | **端到端**：`@Cacheable` 实际采用框架 `KeyGenerator`（key 形如 `简单类名#方法:摘要`）与框架 `CacheErrorHandler`（缓存故障穿透） |
+| cache-base | `AbstractCacheServiceTest` | key 前缀、序列化委派、TTL 兜底、11 类参数校验（含 delete/batchDelete、非正 TTL）、其余操作 |
+| cache-base | `SnowdriftKeyGeneratorTest` | 简单类名格式、参数段整体摘要（128 位/恒定长度）、重载与位置语义、转义、null 与空串歧义 |
+| cache-base | `CacheSerializerTest` | 缓存序列化器（Jackson）契约：setter-less 字段还原、循环引用、非法 JSON、集合/Map 限制、泛型 `Type` 重载还原元素类型、`cacheValueMapper` 类型信息 |
+| cache-base | `SpELUtilTest` | 静态 key 直通、按参数求值、null/非法表达式回落、缓存不改变语义 |
+| cache-base | `RepeatSubmitAspectTest` | 首次/重复/异常（含 `Error`）/中断路径、nonce 校验、interval 前置校验、非 Web 与 IP 不可识别放行、参数指纹（字段口径 / Map 键序无关 / 无 getter POJO）、URI 与作用域转义、请求绑定参数与文件参数过滤 |
+| cache-base | `DistributedLockAspectTest` | 加锁/释放/异常与 Error 释放、加锁失败码与消息、自定义 message |
+| cache-base | `SnowdriftCachingErrorHandlerTest` | 四类异常静默降级 |
+| cache-base | `SnowdriftCacheConfigurationTest` | 默认注册 Jackson 序列化器、自定义覆盖、属性绑定、切面条件装配 |
+| cache-base | `SnowdriftCachingIntegrationTest` | **端到端**：`@Cacheable` 实际采用框架 `KeyGenerator`（key 形如 `简单类名#方法:摘要`）与框架 `CacheErrorHandler`（缓存故障穿透） |
 | cache-redis | `SnowdriftRedisConfigurationTest` 中的 `redisWinsOverCaffeine` | **装配优先级**：Redis 与 Caffeine 同时在类路径时 Redis 生效、Caffeine 退让（首次被验证） |
-| cache-caffeine | `SnowdriftCaffeineCacheServiceImplTest`(14) | 真实 Caffeine：默认/显式 TTL、per-key 过期、putIfAbsent、淘汰、不支持操作、getExpire 契约 |
-| cache-caffeine | `SnowdriftCaffeineConfigurationTest`(4) | 兜底装配与退让回归、自定义 CacheManager |
-| cache-redis | `SnowdriftRedisCacheServiceImplTest`(13) | mock RedisTemplate：命令映射、TTL 换算、Lua increment 秒数取整、前缀 |
-| cache-redis | `SnowdriftRedisConfigurationTest`(9) | 模板/管理器装配、前缀与 TTL 进入配置、`@Cacheable` 值序列化器固定为带 `@class` 的实现（回归）、自定义 ICacheService 回归、**Redis 后端下两个切面的装配回归** |
-| cache-redis | `SnowdriftRedissonDistributedLockServiceImplTest`(7) | mock RLock：加解锁、中断语义、executeWithLock |
-| cache-redis | `SnowdriftRedissonConfigurationTest`(4) | starter 客户端定制（StringCodec + 15s 看门狗）、锁服务装配与退让、`enabled=false` 整体退避 |
+| cache-caffeine | `SnowdriftCaffeineCacheServiceImplTest` | 真实 Caffeine：默认/显式 TTL、per-key 过期、putIfAbsent、淘汰、不支持操作、getExpire 契约 |
+| cache-caffeine | `SnowdriftCaffeineConfigurationTest` | 兜底装配与退让回归、自定义 CacheManager |
+| cache-redis | `SnowdriftRedisCacheServiceImplTest` | mock RedisTemplate：命令映射、TTL 换算、Lua increment 秒数取整、前缀 |
+| cache-redis | `SnowdriftRedisConfigurationTest` | 模板/管理器装配、前缀与 TTL 进入配置、`@Cacheable` 值序列化器固定为带 `@class` 的实现（回归）、自定义 ICacheService 回归、**Redis 后端下两个切面的装配回归** |
+| cache-redis | `SnowdriftRedissonDistributedLockServiceImplTest` | mock RLock：加解锁、中断语义、executeWithLock |
+| cache-redis | `SnowdriftRedissonConfigurationTest` | starter 客户端定制（StringCodec + 15s 看门狗）、锁服务装配与退让、`enabled=false` 整体退避 |
 
 ## 升级注意（本轮变更）
 
@@ -310,7 +309,7 @@ public class MyCacheConfig implements CachingConfigurer {
 | 属性 | 类型 | 默认值 | 说明 |
 |------|------|--------|------|
 | `key-prefix` | String | `""` | key 全局前缀（空串无前缀） |
-| `key-ttl` | Duration | `1h` | 全局默认 TTL。必须为正数；配 `null` 表示由后端自持默认策略 |
+| `key-ttl` | Duration | `1h` | 全局默认 TTL，配置绑定时不能为空，请使用正数 |
 | `max-size` | long | `10000` | Caffeine 最大条目数 |
 
 ### snowdrift.cache.redisson

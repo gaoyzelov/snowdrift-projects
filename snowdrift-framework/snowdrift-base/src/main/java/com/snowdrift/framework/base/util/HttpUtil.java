@@ -87,7 +87,7 @@ public final class HttpUtil {
             }
             return uri;
         } catch (IllegalArgumentException e) {
-            log.error("请求地址格式错误：url={}, err={}", url, e.getMessage());
+            log.error("请求地址格式错误");
             return BizException.throwEx("请求地址格式错误");
         }
     }
@@ -376,11 +376,11 @@ public final class HttpUtil {
                 throw new BizException("HTTP下载失败，status: " + response.statusCode());
             }
         } catch (IOException e) {
-            log.error("HTTP下载失败: {}", url, e);
+            log.error("HTTP下载失败: {}", e.getClass().getSimpleName());
             throw new BizException("HTTP下载失败");
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            log.error("HTTP下载中断: {}", url, e);
+            log.error("HTTP下载中断");
             throw new BizException("HTTP下载中断");
         }
     }
@@ -462,11 +462,11 @@ public final class HttpUtil {
                 throw new BizException("HTTP请求失败，status: " + response.statusCode());
             }
         } catch (IOException e) {
-            log.error("HTTP {} 请求失败: url={}, err={}", request.method(), request.uri(), e.getMessage());
+            log.error("HTTP {} 请求失败: {}", request.method(), e.getClass().getSimpleName());
             return BizException.throwEx("HTTP请求失败");
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            log.error("HTTP {} 请求中断: url={}, err={}", request.method(), request.uri(), e.getMessage());
+            log.error("HTTP {} 请求中断", request.method());
             return BizException.throwEx("HTTP请求中断");
         }
     }
@@ -539,7 +539,7 @@ public final class HttpUtil {
             Thread.currentThread().interrupt();
             return false;
         } catch (Exception e) {
-            log.debug("URL检查失败: err={}", e.getMessage());
+            log.debug("URL检查失败: {}", e.getClass().getSimpleName());
             return false;
         }
     }
@@ -572,7 +572,7 @@ public final class HttpUtil {
         try {
             headers.forEach(builder::setHeader);
         } catch (IllegalArgumentException e) {
-            log.error("请求头不合法：err={}", e.getMessage());
+            log.error("请求头不合法");
             BizException.throwEx("请求头不合法：" + e.getMessage());
         }
     }

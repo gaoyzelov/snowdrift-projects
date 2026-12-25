@@ -11,7 +11,7 @@ import java.util.List;
  *
  * <p>实现类需注册为 <b>Spring Bean</b>，再通过 {@link SchemaField#selectProvider()} 引用其 Class。
  * 选项在<b>每次生成 Schema 时</b>实时获取，因此新增/下线的枚举值不需要重启即可生效
- * （Schema 缓存失效后即可见，见 {@code ibp.jsonschema.cache-expire-after-access}）。
+ * （Schema 缓存失效后即可见，见 {@code snowdrift.jsonschema.cache-expire-after-access}）。
  *
  * <p>不直接返回 {@code oneOf} 结构：选项的 JSON 形状属于 Schema 生成侧，
  * 提供者只描述「有哪些值、各自怎么展示」，避免每个实现各写一份 JSON。

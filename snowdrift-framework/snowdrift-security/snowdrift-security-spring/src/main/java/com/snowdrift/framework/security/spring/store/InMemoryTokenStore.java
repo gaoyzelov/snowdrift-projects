@@ -3,6 +3,7 @@ package com.snowdrift.framework.security.spring.store;
 import com.google.common.cache.Cache;
 import com.google.common.cache.CacheBuilder;
 import com.snowdrift.framework.security.util.SecurityUtil;
+import com.snowdrift.framework.context.security.SecurityContext;
 import lombok.extern.slf4j.Slf4j;
 
 import java.time.Duration;
@@ -38,7 +39,8 @@ public class InMemoryTokenStore extends AbstractTokenStore {
     protected void doPut(String token, TokenEntry entry, Duration ttl) {
         log.debug("内存 TokenStore 写入: token={}, ttl={}s", SecurityUtil.desensitizeToken(token),
                 ttl == null || ttl.toMillis() <= 0 ? -1 : ttl.getSeconds());
-        cache.put(token, entry);
+        SecurityContext context = entry.getContext();
+        cache.put(token, new TokenEntry(context == null ? null : context.copy(), entry.getExpireAt(), entry.getLastActiveAt()));
     }
 
     @Override

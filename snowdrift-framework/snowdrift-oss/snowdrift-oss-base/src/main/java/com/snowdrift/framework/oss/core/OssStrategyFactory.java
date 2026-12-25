@@ -41,8 +41,7 @@ public class OssStrategyFactory {
     /**
      * 注册 OSS 实例
      * <p>
-     * 若 configKey 已注册且为不同实例，会先关闭旧实例再覆盖注册，避免资源泄漏；
-     * reload() 已先 remove() 移除旧实例，此处不会重复关闭。
+     * 若 configKey 已注册且为不同实例，先发布新实例再关闭旧实例。
      *
      * @param configKey 配置标识，如 default、backup 等，不能为空
      * @param service   OSS Service 实例，不能为空
@@ -57,7 +56,6 @@ public class OssStrategyFactory {
         }
 
         IOssService previous = serviceMap.put(configKey, service);
-        // 覆盖注册时关闭旧实例，避免连接池等资源泄漏（reload 已先 remove，此处不会重复关闭）
         if (previous != null && previous != service) {
             try {
                 previous.close();
@@ -218,11 +216,7 @@ public class OssStrategyFactory {
     /**
      * 重新加载配置（热更新）
      * <p>
-     * 先移除旧的 OSS Service 实例，再根据新配置创建并注册新实例
-     * 适用于运行时动态更新 OSS 配置的场景，无需重启应用
-     * <p>
-     * 注意：该方法使用同步锁保证线程安全，在同一个锁内完成移除和注册，
-     * 避免 reload 期间其他线程获取到不存在的实例
+     * 新实例创建和校验成功后再替换旧实例。优先使用配置自带的标识，缺省时使用入参。
      *
      * @param configKey      配置标识
      * @param config         新的 OSS 配置信息
@@ -236,19 +230,11 @@ public class OssStrategyFactory {
             log.warn("OSS 配置未启用，跳过注册: configKey={}", configKey);
             return;
         }
-        // 移除与注册必须使用<b>同一个</b> key。原实现「按入参 key 移除、按 config.getConfigKey() 注册」，
-        // 当配置对象没带 configKey（新建 DTO 的常见形态）时：旧实例已被移除，register 又因 key 为空抛异常，
-        // 结果是该 configKey 下彻底没有服务可用。此处统一取「配置自带 key，缺省回退入参 key」。
-        // 注意：若两者都非空且不一致，按配置自带的 key 注册 —— 旧实例会留在入参 key 下（而非服务缺失），
-        // 调用方若要改名应先 remove 旧 key。
         String effectiveKey = StringUtils.isNotBlank(config.getConfigKey()) ? config.getConfigKey() : configKey;
-        // 创建新实例
-        IOssService newService = serviceCreator.create(config);
-        // 移除旧实例
-        remove(effectiveKey);
-        // 注册新实例
-        register(effectiveKey, newService);
-        // 如果是默认配置，更新默认标识
+        if (StringUtils.isBlank(effectiveKey)) {
+            throw new OssException("OSS 配置键不能为空");
+        }
+        register(effectiveKey, serviceCreator.create(config));
         if (Boolean.TRUE.equals(config.getIsDefault())) {
             setDefaultConfigKey(effectiveKey);
             log.info("设置默认 OSS 配置: configKey={}", effectiveKey);

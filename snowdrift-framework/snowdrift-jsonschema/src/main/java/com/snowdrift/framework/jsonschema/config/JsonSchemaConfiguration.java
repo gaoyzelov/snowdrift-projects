@@ -19,7 +19,7 @@ import java.util.List;
 /**
  * 动态配置 Schema 自动配置。
  *
- * <p>{@code ibp.jsonschema.enabled=false} 时整个模块不装配，业务注入
+ * <p>{@code snowdrift.jsonschema.enabled=false} 时整个模块不装配，业务注入
  * {@link JsonSchemaGenerator} 会直接失败，而不是拿到一个「永远报错」的空壳 Bean。
  *
  * <p>动态枚举以 {@link SelectOptionProvider} 的 Class 为键、在<b>每次生成 Schema 时</b>从容器取 Bean：

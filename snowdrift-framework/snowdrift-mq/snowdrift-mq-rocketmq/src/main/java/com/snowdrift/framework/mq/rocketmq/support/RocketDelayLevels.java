@@ -36,9 +36,8 @@ public final class RocketDelayLevels {
         if (delay == null || delay.isNegative() || delay.isZero()) {
             throw new MqException("延迟时长必须大于 0");
         }
-        long seconds = delay.getSeconds();
         for (int i = 1; i < LEVEL_SECONDS.length; i++) {
-            if (seconds <= LEVEL_SECONDS[i]) {
+            if (delay.compareTo(Duration.ofSeconds(LEVEL_SECONDS[i])) <= 0) {
                 return i;
             }
         }

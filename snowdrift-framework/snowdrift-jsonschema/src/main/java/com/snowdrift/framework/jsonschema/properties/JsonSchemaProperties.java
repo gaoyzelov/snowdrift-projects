@@ -11,16 +11,7 @@ import java.time.Duration;
 /**
  * 动态配置 Schema 配置项。
  *
- * <pre>
- * ibp:
- *   jsonschema:
- *     enabled: true
- *     cache-max-size: 256
- *     cache-expire-after-access: 1h
- * </pre>
- *
- * <p>Schema 生成与编译都只依赖 Java 类型，结果对同一个类恒定，因此两级缓存（生成的字符串、
- * 编译后的 Schema）只用于限制内存占用，不影响语义。
+ * <p>生成结果按配置类缓存，编译结果按 Schema 原文缓存。两级缓存分别应用以下限制。
  *
  * @author 83674
  * @since 1.0.0
@@ -36,14 +27,12 @@ public class JsonSchemaProperties {
     private boolean enabled = true;
 
     /**
-     * 缓存的 Schema 条目上限（按配置类计），超过后按最近最少使用淘汰
+     * 每级缓存的条目上限
      */
     private long cacheMaxSize = 256L;
 
     /**
      * 缓存条目在最后一次访问后多久失效，必须为正数
-     *
-     * <p>失效只会导致下次重新生成，不会影响正确性，因此可以放心设置。
      */
     @NotNull(message = "Schema 缓存过期时间不能为 null，请检查配置项 snowdrift.jsonschema.cache-expire-after-access")
     private Duration cacheExpireAfterAccess = Duration.ofHours(1);

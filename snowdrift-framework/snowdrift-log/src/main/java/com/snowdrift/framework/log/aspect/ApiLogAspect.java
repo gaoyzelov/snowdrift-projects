@@ -63,7 +63,7 @@ public class ApiLogAspect {
      * {@code tokenCount}（后者不是敏感值）。词表之外的自定义敏感字段仍由 {@link ApiLog#mask()} 声明。</p>
      */
     private static final Set<String> DEFAULT_CREDENTIAL_SUFFIXES = Set.of(
-            "password", "passwd", "pwd", "secret", "token", "credential", "authorization", "privatekey");
+            "password", "passwd", "pwd", "secret", "token", "tokenvalue", "credential", "authorization", "privatekey");
 
     private final ILogService logService;
 

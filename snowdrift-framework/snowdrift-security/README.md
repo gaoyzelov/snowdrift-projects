@@ -13,6 +13,11 @@ snowdrift-security
 
 ## 快速开始
 
+> **Spring Security 启用条件**　引入 `snowdrift-security-spring` 后，若未配置
+> `snowdrift.security.spring.enabled=true`（缺省或显式为 `false`），且应用没有自定义
+> `SecurityFilterChain`，框架会注册放行所有请求的过滤器链，Spring Boot 默认安全链会退避。
+> 使用该后端时请显式启用，并在部署前验证匿名访问受保护接口会被拒绝。
+
 按需引入一个安全实现即可，核心 API（`snowdrift-security-base`）会作为传递依赖自动引入。
 
 ```xml

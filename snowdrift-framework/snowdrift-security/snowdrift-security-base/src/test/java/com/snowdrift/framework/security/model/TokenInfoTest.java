@@ -23,6 +23,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 class TokenInfoTest {
 
     @Test
+    void toStringHidesTokenValue() {
+        TokenInfo info = TokenInfo.builder().tokenValue("private-value").tokenName("Authorization").build();
+        assertThat(info.toString()).contains("Authorization").doesNotContain("private-value");
+    }
+
+    @Test
     @DisplayName("Builder：tokenValue/tokenName/prefix/expiresIn 均被如实写入")
     void builderSetsAllFields() {
         TokenInfo info = TokenInfo.builder()

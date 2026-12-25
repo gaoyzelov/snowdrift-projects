@@ -85,7 +85,7 @@ TenantUtil.ignore(() -> {
 });
 ```
 
-> **安全语义（fail-closed）：** 查询若取不到当前租户上下文会抛 `BizException`（`MultiTenantLineHandler`），避免跨租户读写；系统任务需放行时用 `TenantUtil.ignore(...)` 显式跳过。写入侧（`FieldAutoFillHandler`）在启用多租户且取不到租户上下文时**同样 fail-closed 抛 `BizException`**，除非显式配置 `snowdrift.orm.mp.tenant.default-tenant-id`（此时写入该默认租户并记 WARN）；**不会静默写 `tenant_id = 0`**。
+> **租户上下文缺失时**，查询拦截器会抛出 `BizException`。系统任务需要跳过拦截时可显式使用 `TenantUtil.ignore(...)`。插入时，自动填充处理器保留实体已设置的 `tenantId`，否则使用 `snowdrift.orm.mp.tenant.default-tenant-id`。两者均为空时抛出 `BizException`。请勿将外部请求中的租户标识直接绑定到实体。
 
 > **写入侧身份以安全上下文为准：** 有租户上下文时，实体自带的 `tenantId` **必须与上下文一致**，否则直接抛 `BizException` 拒绝写入。
 > 原因：MyBatis-Plus 的租户拦截器在“插入列中已包含租户列”时会跳过注入，因此实体上非空的 `tenantId`
@@ -177,7 +177,7 @@ private String phone;
 `FieldAutoFillHandler` 在 INSERT / UPDATE 时自动填充审计字段和租户 ID（实体字段需标注 `@TableField(fill = ...)`），**字段已有值时不会覆盖**。
 
 - `createBy` / `updateBy`：取自 `SecurityContext`（昵称优先，否则账号）；
-- **无登录上下文（匿名/系统任务）写库不因操作人缺失而报错**：操作人降级为 `system`（日志按 debug 记录，避免批量写入刷屏）；但若启用多租户且取不到租户上下文，INSERT 会 fail-closed 抛 `BizException`，除非配置了 `default-tenant-id`（见「多租户隔离」）。
+- 匿名请求和系统任务缺少操作人时使用 `system`。租户字段的处理规则见「多租户隔离」。
 
 ### 分页
 
@@ -237,7 +237,7 @@ MybatisPlusInterceptorCustomizer customizer() {
 | `enabled` | Boolean | false | 多租户开关（默认关闭） |
 | `tenant-id-column` | String | tenant_id | 租户 ID 字段名 |
 | `ignore-tables` | Set\<String\> | — | 忽略租户过滤的表名（匹配忽略大小写） |
-| `default-tenant-id` | Long | — | 无租户上下文写入时使用的默认租户；不配置则 fail-closed 抛错 |
+| `default-tenant-id` | Long | — | 插入时，租户上下文与实体 tenantId 均为空时使用的默认租户 |
 
 ### snowdrift.orm.mp.pagination
 

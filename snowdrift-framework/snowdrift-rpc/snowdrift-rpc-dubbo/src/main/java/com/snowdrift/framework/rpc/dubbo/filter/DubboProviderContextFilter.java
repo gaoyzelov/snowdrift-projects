@@ -53,6 +53,7 @@ public class DubboProviderContextFilter implements Filter, Filter.Listener {
 
     @Override
     public Result invoke(Invoker<?> invoker, Invocation invocation) throws RpcException {
+        clearContext();
         restoreContext();
         return invoker.invoke(invocation);
     }
@@ -83,17 +84,16 @@ public class DubboProviderContextFilter implements Filter, Filter.Listener {
             return;
         }
 
-        // 恢复 TraceId
-        String traceId = (String) rpcContext.getObjectAttachment(RpcContextConstants.TRACE_ID);
-        if (StringUtils.isNotBlank(traceId)) {
+        Object trace = rpcContext.getObjectAttachment(RpcContextConstants.TRACE_ID);
+        if (trace instanceof String traceId && StringUtils.isNotBlank(traceId)) {
             MDC.put(TRACE_ID_KEY, traceId);
         } else {
             MDC.put(TRACE_ID_KEY, UUID.randomUUID().toString());
         }
 
         // 恢复安全上下文：附件由调用方完全控制，默认不信任
-        SecurityContext ctx = (SecurityContext) rpcContext.getObjectAttachment(RpcContextConstants.SECURITY_CONTEXT);
-        if (ctx == null) {
+        Object attachment = rpcContext.getObjectAttachment(RpcContextConstants.SECURITY_CONTEXT);
+        if (!(attachment instanceof SecurityContext ctx)) {
             return;
         }
         if (!trustInboundSecurityContext()) {
@@ -105,15 +105,7 @@ public class DubboProviderContextFilter implements Filter, Filter.Listener {
         SecurityContextHolder.setContext(ctx);
     }
 
-    /**
-     * 清除上下文，避免线程池复用污染
-     * <p>
-     * 三个上下文都要清。{@code HttpContextHolder} 用的是 {@code TransmittableThreadLocal}（继承自
-     * {@code InheritableThreadLocal}）：Dubbo Provider 线程若在某个 HTTP 请求处理期间首次创建，
-     * 会永久继承那个请求的 {@code HttpContext}，此前这里只清 Security 与 traceId，导致该线程后续
-     * 读到的是<b>另一个请求</b>的 IP/URI（审计与日志切面会据此写错归属）。
-     * </p>
-     */
+    /** 进入时隔离线程继承的旧请求，回调结束时清理本次请求。 */
     private void clearContext() {
         SecurityContextHolder.clear();
         MDC.remove(TRACE_ID_KEY);

@@ -149,6 +149,7 @@ class RocketMqServiceImplTest {
     @Test
     @DisplayName("原生异步发送成功：回调 onSuccess 后 future 完成")
     void asyncSendSuccess() {
+        MDC.put("traceId", "caller");
         RocketMqServiceImpl service = newService();
 
         CompletableFuture<MqSendResult> future = service.sendAsync("order", "k", "payload");
@@ -157,6 +158,7 @@ class RocketMqServiceImplTest {
         verify(rocketMQTemplate).asyncSend(eq("order"), any(Message.class), captor.capture(), anyLong());
         captor.getValue().onSuccess(sendResult);
 
+        assertThat(MDC.get("traceId")).isEqualTo("caller");
         assertThat(future.join().getMessageId()).isEqualTo("msg-1");
     }
 

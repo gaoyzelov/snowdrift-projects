@@ -236,16 +236,27 @@ class LocalOssServiceImplTest {
     }
 
     @Test
-    @DisplayName("上传中断（流抛 IOException）：抛 OssException，且当前实现会在目标路径留下半截文件（已知限制 OSS-04）")
-    void uploadAbortLeavesPartialFile(@TempDir Path tempDir) throws IOException {
+    void rejectsKeysResolvingToStorageRoot(@TempDir Path tempDir) {
+        LocalOssServiceImpl service = new LocalOssServiceImpl(config(tempDir.toString(), DOMAIN));
+        for (String key : new String[]{".", "/./", "././"}) {
+            assertThatThrownBy(() -> service.exists(key)).isInstanceOf(OssException.class);
+            assertThatThrownBy(() -> service.download(key)).isInstanceOf(OssException.class);
+            assertThatThrownBy(() -> service.getUrl(key, null)).isInstanceOf(OssException.class);
+            assertThatThrownBy(() -> service.delete(key)).isInstanceOf(OssException.class);
+            assertThat(tempDir).isDirectory();
+        }
+    }
+
+    @Test
+    @DisplayName("上传中断时不留下部分文件")
+    void uploadAbortCleansPartialFile(@TempDir Path tempDir) throws IOException {
         LocalOssServiceImpl service = new LocalOssServiceImpl(config(tempDir.toString(), DOMAIN));
 
         assertThatThrownBy(() -> service.upload(uploadRequest("big.bin", abortedStream(1024), null)))
                 .isInstanceOf(OssException.class)
                 .hasMessageContaining("上传失败");
 
-        // 直接写最终路径、无临时文件 + 原子 rename，失败时不清理 —— 记录当前行为，修好原子写后本断言应改为 0
-        assertThat(regularFileCount(tempDir)).isEqualTo(1L);
+        assertThat(regularFileCount(tempDir)).isZero();
     }
 
     @Test

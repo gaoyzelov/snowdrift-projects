@@ -13,7 +13,6 @@ import com.dingtalk.api.response.OapiUserGetbyunionidResponse;
 import com.dingtalk.api.response.OapiV2UserGetResponse;
 import com.snowdrift.framework.base.exception.BizException;
 import com.snowdrift.framework.base.util.AssertUtil;
-import com.snowdrift.framework.base.util.ValidateUtil;
 import com.snowdrift.social.dingtalk.model.AppAccessTokenVO;
 import com.snowdrift.social.dingtalk.model.UserAccessTokenVO;
 import com.snowdrift.social.dingtalk.model.UserInfoVO;
@@ -23,6 +22,8 @@ import com.snowdrift.social.dingtalk.utils.DingTalkClientUtil;
 import lombok.extern.slf4j.Slf4j;
 import okhttp3.HttpUrl;
 import org.apache.commons.lang3.StringUtils;
+
+import java.net.URI;
 
 /**
  * DingTalkServiceImpl
@@ -61,12 +62,13 @@ public class DingTalkServiceImpl implements IDingTalkService {
                 throw new BizException("钉钉应用 Token 响应无效");
             }
             GetAccessTokenResponseBody data = response.getBody();
+            validateToken(data.getAccessToken(), data.getExpireIn());
             return AppAccessTokenVO.builder()
                     .accessToken(data.getAccessToken())
                     .expiresIn(data.getExpireIn())
                     .build();
         } catch (Exception e) {
-            log.error("[钉钉认证] 获取应用 AccessToken 失败", e);
+            logFailure("获取应用 AccessToken", e);
             throw new BizException("获取钉钉应用 AccessToken 失败", e);
         }
     }
@@ -74,7 +76,7 @@ public class DingTalkServiceImpl implements IDingTalkService {
     @Override
     public String getUserOauthUrl(String state) {
         AssertUtil.notBlank(config.getAppKey(), "钉钉appKey不能为空");
-        if (!ValidateUtil.isURL(config.getOauthRedirectUri())) {
+        if (!isHttpRedirect(config.getOauthRedirectUri())) {
             throw new BizException("钉钉 OAuth 回调地址有误");
         }
         try {
@@ -120,6 +122,7 @@ public class DingTalkServiceImpl implements IDingTalkService {
                 throw new BizException("钉钉用户 Token 响应无效");
             }
             GetUserTokenResponseBody data = response.getBody();
+            validateToken(data.getAccessToken(), data.getExpireIn());
             return UserAccessTokenVO.builder()
                     .accessToken(data.getAccessToken())
                     .refreshToken(data.getRefreshToken())
@@ -127,7 +130,7 @@ public class DingTalkServiceImpl implements IDingTalkService {
                     .expireIn(data.getExpireIn())
                     .build();
         } catch (Exception e) {
-            log.error("[钉钉认证] 获取用户 AccessToken 失败", e);
+            logFailure("获取用户 AccessToken", e);
             throw new BizException("获取钉钉用户 AccessToken 失败", e);
         }
     }
@@ -145,7 +148,6 @@ public class DingTalkServiceImpl implements IDingTalkService {
             com.aliyun.dingtalkcontact_1_0.Client contactClient = DingTalkClientUtil.getInstance(com.aliyun.dingtalkcontact_1_0.Client.class);
             GetUserResponse response = contactClient.getUserWithOptions("me", headers, new RuntimeOptions());
             if (response.getStatusCode() != 200) {
-                log.error("[钉钉认证] 获取用户信息失败,statusCode={}", response.getStatusCode());
                 throw new BizException("钉钉接口返回异常状态码: " + response.getStatusCode());
             }
             GetUserResponseBody data = response.getBody();
@@ -159,11 +161,10 @@ public class DingTalkServiceImpl implements IDingTalkService {
                     .unionId(data.getUnionId())
                     .build();
         } catch (BizException e) {
-            log.error("[钉钉认证] 获取用户信息失败", e);
             throw e;
         } catch (Exception e) {
-            log.error("[钉钉认证] 获取用户信息失败", e);
-            throw new BizException("获取用户信息失败");
+            logFailure("获取用户信息", e);
+            throw new BizException("获取用户信息失败", e);
         }
     }
 
@@ -183,16 +184,14 @@ public class DingTalkServiceImpl implements IDingTalkService {
             request.setUnionid(unionId);
             OapiUserGetbyunionidResponse response = client.execute(request, accessToken);
             if (!response.isSuccess()) {
-                log.error("[钉钉认证] 获取用户ID失败, statusCode={}", response.getErrorCode());
                 throw new BizException("钉钉接口返回异常状态码: " + response.getErrorCode());
             }
             return response.getResult().getUserid();
         } catch (BizException e) {
-            log.error("[钉钉认证] 获取用户ID失败", e);
             throw e;
         } catch (Exception e) {
-            log.error("[钉钉认证] 获取用户ID失败", e);
-            throw new BizException("获取用户ID失败: " + e.getMessage());
+            logFailure("获取用户ID", e);
+            throw new BizException("获取用户ID失败", e);
         }
     }
 
@@ -204,24 +203,49 @@ public class DingTalkServiceImpl implements IDingTalkService {
      */
     @Override
     public UserDetailVO getUserDetail(String accessToken, String userId) {
+        AssertUtil.notBlank(accessToken, "应用访问令牌不能为空");
+        AssertUtil.notBlank(userId, "用户ID不能为空");
         try {
             DingTalkClient client = new DefaultDingTalkClient("https://oapi.dingtalk.com/topapi/v2/user/get");
             OapiV2UserGetRequest request = new OapiV2UserGetRequest();
             request.setUserid(userId);
             OapiV2UserGetResponse response = client.execute(request, accessToken);
             if (!response.isSuccess()) {
-                log.error("[钉钉认证] 获取用户详情失败, statusCode={}, errorMsg={}", response.getErrorCode(), response.getErrmsg());
                 throw new BizException("钉钉接口返回异常状态码: " + response.getErrorCode());
             }
             OapiV2UserGetResponse.UserGetResponse result = response.getResult();
             // TODO
             return null;
-        }  catch (BizException e){
-            log.error("[钉钉认证] 获取用户详情失败", e);
+        } catch (BizException e) {
             throw e;
-        }catch (Exception e) {
-            log.error("[钉钉认证] 获取用户详情失败", e);
-            throw new BizException("获取用户详情失败: " + e.getMessage());
+        } catch (Exception e) {
+            logFailure("获取用户详情", e);
+            throw new BizException("获取用户详情失败", e);
         }
+    }
+
+    private static boolean isHttpRedirect(String redirect) {
+        if (StringUtils.isBlank(redirect)) {
+            return false;
+        }
+        try {
+            URI uri = URI.create(redirect);
+            return uri.getHost() != null && ("https".equalsIgnoreCase(uri.getScheme())
+                    || "http".equalsIgnoreCase(uri.getScheme()));
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+    }
+
+    private static void validateToken(String token, Long expiresIn) {
+        if (StringUtils.isBlank(token) || expiresIn == null || expiresIn <= 0) {
+            throw new BizException("钉钉 Token 或有效期无效");
+        }
+    }
+
+    private void logFailure(String operation, Exception e) {
+        // SDK 异常消息可能包含凭据，日志只记录应用标识和异常类型。
+        log.error("[钉钉认证] {}失败, configKey={}, exceptionType={}", operation,
+                config.getConfigKey(), e.getClass().getName());
     }
 }

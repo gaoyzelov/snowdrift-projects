@@ -45,6 +45,15 @@ class SnowdriftCaffeineCacheServiceImplTest {
         }
     }
 
+    @Test
+    void nullTtlFallsBackToBackendPolicy() {
+        SnowdriftCacheProperties props = properties();
+        props.setKeyTtl(null);
+        var cache = service(props);
+        cache.put("k", "v", null);
+        assertThat(cache.getExpire("k")).isEqualTo(-1L);
+    }
+
     private static SnowdriftCacheProperties properties() {
         SnowdriftCacheProperties properties = new SnowdriftCacheProperties();
         properties.setKeyPrefix("");

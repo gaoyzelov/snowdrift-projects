@@ -22,7 +22,7 @@ import static org.mockito.Mockito.*;
  * @author gaoyzelov
  * @date 2026/10/10
  * @description OSS 策略工厂黑盒测试：注册/覆盖关闭旧实例、获取（含 null/未注册）、默认实例、移除关闭、快照隔离、
- * 按配置/属性条件注册、热更新（先移除后注册）、销毁全部关闭且单实例失败不中断
+ * 按配置/属性条件注册、热更新、销毁全部关闭且单实例失败不中断
  * @since 1.0.0
  */
 class OssStrategyFactoryTest {
@@ -290,7 +290,18 @@ class OssStrategyFactoryTest {
     }
 
     @Test
-    @DisplayName("reload：先关闭旧实例再注册新实例")
+    void reloadKeepsExistingServiceOnInvalidReplacement() throws Exception {
+        IOssService old = mockService();
+        factory.register("k", old);
+        assertThatThrownBy(() -> factory.reload("k", config("k", true, false), c -> null))
+                .isInstanceOf(OssException.class);
+        assertThat(factory.getService("k")).isSameAs(old);
+        factory.reload("k", config("k", true, false), c -> old);
+        verify(old, never()).close();
+    }
+
+    @Test
+    @DisplayName("reload：替换并关闭旧实例")
     void reloadReplacesOld() throws Exception {
         IOssService old = mockService();
         IOssService neu = mockService();

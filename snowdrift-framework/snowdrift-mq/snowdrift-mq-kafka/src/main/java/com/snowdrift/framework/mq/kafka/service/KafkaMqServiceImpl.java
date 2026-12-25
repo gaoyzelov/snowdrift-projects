@@ -71,6 +71,7 @@ public class KafkaMqServiceImpl extends AbstractMqService {
         validateSendArgs(topic, payload);
         fireBeforeSend(topic, key, payload);
         // 捕获调用方线程上下文，供 broker I/O 线程回调内恢复（与基类 executor 包装路径语义一致）
+        Thread caller = Thread.currentThread();
         Map<String, String> callerMdc = MDC.getCopyOfContextMap();
         SecurityContext callerSecurity = SecurityContextHolder.peekContext();
         try {
@@ -78,7 +79,7 @@ public class KafkaMqServiceImpl extends AbstractMqService {
             Map<String, String> effectiveHeaders = buildHeaders(key, headers);
             ProducerRecord<String, byte[]> record = buildRecord(topic, key, body, effectiveHeaders);
             return kafkaTemplate.send(record).handle((sendResult, ex) -> {
-                replayContext(callerMdc, callerSecurity);
+                Runnable cleanup = enterSendContext(caller, callerMdc, callerSecurity);
                 try {
                     if (ex != null) {
                         Throwable cause = (ex instanceof CompletionException && ex.getCause() != null) ? ex.getCause() : ex;
@@ -90,7 +91,7 @@ public class KafkaMqServiceImpl extends AbstractMqService {
                     fireAfterSend(topic, result);
                     return result;
                 } finally {
-                    clearReplayedContext();
+                    cleanup.run();
                 }
             });
         } catch (RuntimeException e) {

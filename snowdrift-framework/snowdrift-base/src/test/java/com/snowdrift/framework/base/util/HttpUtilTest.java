@@ -9,6 +9,9 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 
 import java.io.IOException;
 import java.io.OutputStream;
@@ -34,6 +37,14 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * @since 1.0.0
  */
 class HttpUtilTest {
+
+    @Test
+    @ExtendWith(OutputCaptureExtension.class)
+    void invalidUrlDoesNotLogCredentials(CapturedOutput output) {
+        assertThatThrownBy(() -> HttpUtil.get("https://example.org/?token=private-value bad"))
+                .isInstanceOf(BizException.class);
+        assertThat(output.getAll()).doesNotContain("private-value");
+    }
 
     private static HttpServer server;
     private static String baseUrl;

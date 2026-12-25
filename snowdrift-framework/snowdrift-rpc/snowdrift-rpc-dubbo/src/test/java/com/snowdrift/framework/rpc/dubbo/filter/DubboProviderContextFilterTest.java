@@ -41,6 +41,21 @@ class DubboProviderContextFilterTest {
     private final Result result = mock(Result.class);
     private final DubboProviderContextFilter filter = new DubboProviderContextFilter();
 
+    @Test
+    void ignoresUnexpectedAttachmentTypesAndInheritedContext() {
+        SecurityContextHolder.setContext(SecurityContext.builder().userId(88L).build());
+        HttpContextHolder.setContext(HttpContext.builder().uri("/previous").build());
+        RpcContext.getServerAttachment().setObjectAttachment(RpcContextConstants.TRACE_ID, 42);
+        RpcContext.getServerAttachment().setObjectAttachment(RpcContextConstants.SECURITY_CONTEXT, "ignored");
+
+        filter.invoke(invoker, invocation);
+
+        verify(invoker).invoke(invocation);
+        assertThat(MDC.get("traceId")).isNotBlank().isNotEqualTo("42");
+        assertThat(SecurityContextHolder.peekContext()).isNull();
+        assertThat(HttpContextHolder.getContext()).isNull();
+    }
+
     @AfterEach
     void clean() {
         RpcContext.removeServerAttachment();
@@ -96,6 +111,8 @@ class DubboProviderContextFilterTest {
     @Test
     @DisplayName("检测到 CONTEXT_ERROR 降级标记时跳过恢复（traceId 附件被忽略）")
     void skipsRestoreOnContextErrorFlag() throws RpcException {
+        MDC.put("traceId", "old");
+        SecurityContextHolder.setContext(SecurityContext.builder().userId(88L).build());
         when(invoker.invoke(invocation)).thenReturn(result);
         RpcContext.getServerAttachment().setAttachment(RpcContextConstants.CONTEXT_ERROR, StrConst.TRUE);
         RpcContext.getServerAttachment().setObjectAttachment(RpcContextConstants.TRACE_ID, "should-be-ignored");

@@ -33,6 +33,8 @@ class RocketDelayLevelsTest {
     @Test
     @DisplayName("非边界值就近向上映射到不小于目标时长的最小级别")
     void mapsUpToNearestLevel() {
+        assertThat(RocketDelayLevels.map(Duration.ofSeconds(1).plusNanos(1))).isEqualTo(2);
+        assertThat(RocketDelayLevels.map(Duration.ofMillis(5100))).isEqualTo(3);
         // 2s 落在 (1,5] → 级别 2
         assertThat(RocketDelayLevels.map(Duration.ofSeconds(2))).isEqualTo(2);
         // 6s 落在 (5,10] → 级别 3

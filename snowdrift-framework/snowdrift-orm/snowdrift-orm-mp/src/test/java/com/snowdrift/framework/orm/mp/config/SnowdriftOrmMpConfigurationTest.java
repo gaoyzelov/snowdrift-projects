@@ -35,6 +35,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  */
 class SnowdriftOrmMpConfigurationTest {
 
+    @Test
+    void excludesCryptoKeyFromDiagnostics() {
+        OrmMpBaseProperties properties = new OrmMpBaseProperties();
+        properties.setCryptoKey("sensitive-key");
+        assertThat(properties.toString()).doesNotContain("sensitive-key");
+    }
+
     @AfterEach
     void reset() {
         CryptoKeyHolder.setKey(null);

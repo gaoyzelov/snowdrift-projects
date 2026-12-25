@@ -23,6 +23,15 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class InMemoryTokenStoreTest {
 
+    @Test
+    void putSnapshotsLoginContext() {
+        var store = new InMemoryTokenStore(3600, 1800);
+        var context = ctx(1L);
+        store.put("tok", context, null);
+        context.setUserId(2L);
+        assertThat(store.get("tok").getUserId()).isEqualTo(1L);
+    }
+
     private static SecurityContext ctx(long userId) {
         return SecurityContext.builder().userId(userId).username("u" + userId).build();
     }

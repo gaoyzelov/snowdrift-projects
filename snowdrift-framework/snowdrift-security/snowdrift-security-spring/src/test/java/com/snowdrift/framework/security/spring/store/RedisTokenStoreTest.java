@@ -81,8 +81,7 @@ class RedisTokenStoreTest {
         SecurityContext result = store.get("tok");
 
         assertThat(result.getUserId()).isEqualTo(3L);
-        // 永不过期分支：touch 以无 TTL 方式写回
-        verify(valueOps).set(eq("pfx:tok"), any(AbstractTokenStore.TokenEntry.class));
+        verify(valueOps).setIfPresent(eq("pfx:tok"), any(AbstractTokenStore.TokenEntry.class));
     }
 
     @Test
@@ -113,7 +112,17 @@ class RedisTokenStoreTest {
 
         assertThat(store.get("tok")).isNotNull();
 
-        verify(valueOps).set(eq("pfx:tok"), any(AbstractTokenStore.TokenEntry.class), any(Duration.class));
+        verify(valueOps).setIfPresent(eq("pfx:tok"), any(AbstractTokenStore.TokenEntry.class), eq(Duration.ofSeconds(1800)));
+        verify(valueOps, never()).set(any(String.class), any(), any(Duration.class));
+    }
+
+    @Test
+    void touchSkipsEntriesThatExpiredAfterRead() {
+        var store = store(3600, 1800);
+        var expired = new AbstractTokenStore.TokenEntry(ctx(5L), System.currentTimeMillis() - 1, 0);
+        store.touch("tok", expired);
+        verify(valueOps, never()).setIfPresent(any(String.class), any(), any(Duration.class));
+        verify(valueOps, never()).set(any(String.class), any(), any(Duration.class));
     }
 
     @Test

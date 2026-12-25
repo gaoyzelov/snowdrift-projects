@@ -562,10 +562,10 @@ public class XxlJobScheduleServiceImpl implements IScheduleService<XxlJobRequest
     private Map<String, Object> parseExecutorParam(String executorParam) {
         if (StringUtils.isBlank(executorParam)) return Collections.emptyMap();
         try {
-            return JSON.parseObject(executorParam, new TypeReference<>() {
-            });
+            Map<String, Object> params = JSON.parseObject(executorParam, new TypeReference<>() {});
+            return params == null ? Collections.emptyMap() : params;
         } catch (RuntimeException e) {
-            log.warn("解析 executorParam 失败: {}", executorParam, e);
+            log.warn("解析 executorParam 失败，已忽略任务参数: {}", e.getClass().getSimpleName());
             return Collections.emptyMap();
         }
     }
